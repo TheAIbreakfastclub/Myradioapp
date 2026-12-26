@@ -1,0 +1,10 @@
+Copyright (c) 2026 TheAIbreakfastclub
+
+Tous droits réservés.
+
+La copie, la distribution, la modification, la publication ou l'usage commercial
+de ce code source ou de ses ressources, en tout ou partie, sont interdits sans
+l'accord écrit préalable du titulaire des droits.
+
+Cette licence ne couvre pas les éléments de tiers décrits dans docs/LEGAL.md :
+annuaire Radio Browser, bibliothèque hls.js, noms, logos et programmes des radios.

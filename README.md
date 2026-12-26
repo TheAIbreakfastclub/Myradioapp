@@ -1,9 +1,118 @@
 # Ondes
 
-Web-app pour écouter la radio en direct sur téléphone ou tablette.
+Web-app installable pour écouter la radio en direct, sur téléphone et tablette. Sans compte, sans clé d'API, sans publicité ajoutée.
 
-- Annuaire : [Radio Browser](https://www.radio-browser.info/), données du domaine public.
-- Lecture HLS : [hls.js](https://github.com/video-dev/hls.js), licence Apache 2.0, chargé depuis cdnjs.
-- Les noms et programmes des radios appartiennent à leurs éditeurs. Ondes ouvre leurs flux et n'en copie rien.
+**[Ouvrir l'application](https://theaibreakfastclub.github.io/Myradioapp/)**
 
-Installation : ouvrir la page sur le téléphone, puis « Ajouter à l'écran d'accueil ».
+[![Tests](https://github.com/TheAIbreakfastclub/Myradioapp/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAIbreakfastclub/Myradioapp/actions/workflows/ci.yml)
+
+| Accueil | Recherche |
+| :---: | :---: |
+| <img src="docs/images/accueil.png" width="280" alt="Écran d'accueil : cadran des favoris et principales radios françaises"> | <img src="docs/images/recherche.png" width="280" alt="Recherche « jazz » : liste de stations trouvées"> |
+
+## Sommaire
+
+- [Fonctionnalités et état](#fonctionnalités-et-état)
+- [Installer sur un appareil](#installer-sur-un-appareil)
+- [Architecture](#architecture)
+- [Composants et licences](#composants-et-licences)
+- [Données personnelles](#données-personnelles)
+- [Développement local](#développement-local)
+- [Déploiement](#déploiement)
+- [Limites connues](#limites-connues)
+- [Documentation](#documentation)
+
+## Fonctionnalités et état
+
+« Testé » signifie couvert par `tests/test_ondes.py`, avec un annuaire et un son simulés.
+
+| Fonction | Description | État |
+| :--- | :--- | :--- |
+| Principales radios | 72 stations : France 19, Royaume-Uni 17, Australie 15, États-Unis 12, Canada 9 | Testé |
+| Recherche | Par nom, dans le monde entier, filtrable par pays | Testé |
+| Parcours par genre | 13 genres et 20 pays, via l'annuaire | Fonctionnel |
+| Favoris | Cadran à faire défiler, conservé sur l'appareil | Testé |
+| Adresse de secours | Neuf stations ont un second flux en cas de panne | Testé |
+| Flux HLS | Lecture native, ou par hls.js si le navigateur ne sait pas | Fonctionnel |
+| Minuterie | Arrêt après 15 à 90 minutes | Testé |
+| Flux personnel | Ajout d'une adresse `https` | Testé |
+| Ouverture hors ligne | L'interface s'ouvre sans réseau, l'écoute exige une connexion | Fonctionnel |
+| Écran verrouillé | Commandes lecture, arrêt, favori suivant et précédent | À valider sur appareil |
+| Vieille tablette Android | Couleurs et mise en page adaptées | À valider sur appareil |
+
+## Installer sur un appareil
+
+1. Ouvrir [l'application](https://theaibreakfastclub.github.io/Myradioapp/), avec le **M** majuscule dans l'adresse.
+2. Android, dans Chrome : menu ⋮, puis **Ajouter à l'écran d'accueil**.
+3. iPhone, dans Safari : **Partager**, puis **Sur l'écran d'accueil**.
+
+## Architecture
+
+Pas de serveur, pas de compilation, pas de dépendance à installer.
+
+```text
+/
+├── index.html              # Toute l'application : styles, interface, stations, lecteur
+├── sw.js                   # Ouverture hors ligne et mises à jour
+├── manifest.webmanifest    # Nom, icône et affichage plein écran
+├── icon-192.png, icon-512.png
+├── tests/test_ondes.py     # Tests dans un vrai navigateur
+├── docs/                   # Architecture et cadre juridique
+└── .github/workflows/      # Tests lancés à chaque envoi
+```
+
+Détails : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Composants et licences
+
+| Composant | Usage | Licence |
+| :--- | :--- | :--- |
+| HTML, CSS et JavaScript natifs | Application | Voir [LICENSE.txt](LICENSE.txt) |
+| [Radio Browser](https://www.radio-browser.info/) | Annuaire des stations | Données du domaine public |
+| [hls.js 1.5.13](https://github.com/video-dev/hls.js) | Flux HLS, chargé seulement si nécessaire | Apache 2.0 |
+| [Playwright](https://playwright.dev/) | Tests uniquement | Apache 2.0 |
+
+Les noms, logos et programmes des radios appartiennent à leurs éditeurs. Voir [docs/LEGAL.md](docs/LEGAL.md).
+
+## Données personnelles
+
+- Favoris, dernière station et pays restent dans le navigateur de l'appareil.
+- Ondes n'a ni compte, ni cookie, ni mesure d'audience.
+- Des services tiers reçoivent des requêtes : annuaire, radios, hébergeur. Le détail est dans [docs/LEGAL.md](docs/LEGAL.md).
+
+## Développement local
+
+```bash
+git clone https://github.com/TheAIbreakfastclub/Myradioapp.git
+cd Myradioapp
+python3 -m http.server 8000
+```
+
+Puis ouvrir `http://localhost:8000`.
+
+Tests :
+
+```bash
+pip install -r tests/requirements.txt
+playwright install chromium
+python tests/test_ondes.py
+```
+
+## Déploiement
+
+GitHub Pages publie la branche `main`, dossier racine. Tout envoi sur `main` met donc l'application à jour, en une à deux minutes. Les tests tournent en parallèle : ils signalent une erreur, mais ne bloquent pas la publication.
+
+## Limites connues
+
+- Les adresses des flux changent sans préavis. Elles ont été relevées le 26 décembre 2026.
+- Les publicités des radios commerciales font partie du flux et ne sont pas retirées.
+- Certaines radios limitent l'écoute à leur pays.
+- Absentes de l'annuaire à cette date : BBC Radio 2, BBC 6 Music, WNYC et RTL2.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Cadre juridique et données](docs/LEGAL.md)
+- [Contribuer](CONTRIBUTING.md)
+- [Consignes pour assistants IA](AGENTS.md)
+- [Journal des versions](CHANGELOG.md)

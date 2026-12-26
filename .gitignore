@@ -1,0 +1,33 @@
+# Secrets : Ondes n'en utilise aucun, ne jamais en ajouter
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Python (tests)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node, si un outil local en installe
+node_modules/
+npm-debug.log*
+
+# Sorties de tests et fichiers temporaires
+/test-results/
+/playwright-report/
+/tmp/
+*.log
+*.zip
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
