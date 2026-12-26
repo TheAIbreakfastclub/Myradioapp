@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Écouter la radio de son choix, en direct.">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ondes">
+<meta name="theme-color" content="#d62b3f">
+<style>
+/* ---------- Couleurs et bases ---------- */
+:root {
+  color-scheme: light dark;
+  --red: #d62b3f;
+  --needle: #ffd43b;
+  --bg: #ffffff; --ink: #26080e; --soft: #6d4a51; --line: #eedcdf; --chip: #fbeff1; --link: #b81d31;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1d0c12; --ink: #fbeef0; --soft: #cfa9b0; --line: #43222b; --chip: #33161f; --link: #ff8b99; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.45 "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif;
+  overflow-x: hidden;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+}
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--needle); outline-offset: 2px; }
+h2 { font-size: 20px; margin: 0; }
+[hidden] { display: none !important; }
+main, .top > * { max-width: 1000px; margin-inline: auto; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- Façade rouge et cadran ---------- */
+.top { background: var(--red); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 0 20px; }
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.bar h1 { font-size: 26px; line-height: 1; margin: 0; letter-spacing: -.02em; }
+.bar button { min-height: 44px; padding: 0 14px; border-radius: 22px; background: #0003; color: #fff; }
+.dial { position: relative; margin-top: 14px; background: #fff; color: #26080e; height: 148px; overflow: hidden; }
+.dial::after { /* aiguille */
+  content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px;
+  background: var(--red); pointer-events: none;
+}
+.band {
+  display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 0 calc(50% - 75px); position: relative;
+}
+.band::-webkit-scrollbar { display: none; }
+.stop {
+  flex: 0 0 150px; scroll-snap-align: center; height: 100%; padding: 60px 8px 0; text-align: center;
+  font-size: 17px; font-weight: 600; line-height: 1.15; color: #7d6166; position: relative;
+  /* graduations */
+  background:
+    linear-gradient(#26080e, #26080e) 50% 0 / 2px 40px no-repeat,
+    repeating-linear-gradient(90deg, #26080e55 0 1px, transparent 1px 15px) 0 0 / 100% 22px no-repeat;
+}
+.stop span { position: relative; z-index: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; background: #fff; padding: 4px 2px; }
+.stop[aria-current=true] { color: #26080e; font-size: 20px; font-weight: 700; }
+.empty { margin: 0; padding: 48px 24px; text-align: center; }
+.hint { margin: 10px auto 0; padding: 0 16px; font-size: 14px; }
+
+/* ---------- Recherche ---------- */
+main { padding: 20px 16px 0; }
+.find input, dialog input {
+  width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--bg); padding: 0 12px; font-size: 16px;
+}
+.genres { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 2px 16px; scrollbar-width: none; }
+.genres::-webkit-scrollbar { display: none; }
+.genres button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--chip); }
+.genres button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+
+/* ---------- Liste ---------- */
+.head { margin-top: 14px; }
+.group { font-size: 17px; font-weight: 700; padding: 20px 0 6px; border: 0; }
+@media (min-width: 700px) { /* tablette : deux colonnes */
+  ul { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; }
+  .group { grid-column: 1 / -1; }
+}
+.head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.head button, .more { color: var(--link); min-height: 44px; font-weight: 600; padding: 0 4px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.row { flex: 1; display: flex; align-items: center; gap: 12px; padding: 10px 0; text-align: left; min-height: 68px; }
+.logo {
+  flex: none; width: 48px; height: 48px; border-radius: 10px; background: var(--chip); color: var(--link);
+  display: grid; place-items: center; font-weight: 700; overflow: hidden;
+}
+.logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.txt { flex: 1; }
+.txt b, .txt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.txt small { color: var(--soft); font-size: 14px; }
+.on b { color: var(--link); }
+.icon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
+.icon svg { width: 24px; height: 24px; }
+.fav svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.fav[aria-pressed=true] { color: var(--link); }
+.fav[aria-pressed=true] svg { fill: currentColor; }
+.status { color: var(--soft); padding: 14px 0; margin: 0; }
+.more { display: block; margin: 8px auto; }
+
+/* ---------- Lecteur fixe ---------- */
+.player {
+  position: fixed; inset: auto 0 0; background: #26080e; color: #fff; z-index: 5;
+  padding: 10px max(12px, calc(50% - 488px)) calc(10px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 4px;
+}
+.player .txt small { color: #e3bcc3; }
+.player .play { width: 56px; height: 56px; background: var(--needle); color: #26080e; margin: 0 4px; }
+.player svg { fill: currentColor; }
+.player .fav svg { fill: none; }
+.player .fav[aria-pressed=true] { color: var(--needle); }
+.player .fav[aria-pressed=true] svg { fill: currentColor; }
+.busy svg { animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { opacity: .25; } }
+
+/* ---------- Écran bas : tablette ou téléphone en paysage ---------- */
+@media (max-height: 640px) and (min-width: 600px) {
+  .top { padding: calc(8px + env(safe-area-inset-top)) 0 0; }
+  .dial { height: 104px; margin-top: 8px; }
+  .stop { padding-top: 42px; }
+  .hint { display: none; }
+  main { padding-top: 10px; }
+  .head { margin-top: 6px; }
+}
+
+/* ---------- Boîtes de dialogue ---------- */
+dialog { border: 0; border-radius: 18px; background: var(--bg); color: var(--ink); padding: 20px; width: min(420px, calc(100% - 32px)); }
+dialog::backdrop { background: #26080eaa; }
+dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.opts button { min-height: 48px; border-radius: 12px; background: var(--chip); font-weight: 600; }
+.opts .main { background: var(--red); color: #fff; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="bar">
+    <h1>Ondes</h1>
+    <button id="sleepBtn" type="button">Minuterie</button>
+  </div>
+  <div class="dial" style="max-width:none">
+    <div class="band" id="band" role="group" aria-label="Cadran des favoris"></div>
+  </div>
+  <p class="hint" id="hint">Faites glisser le cadran, puis touchez une station.</p>
+</header>
+
+<main>
+  <form class="find" id="form" role="search">
+    <input id="q" type="search" placeholder="Nom de la radio" aria-label="Nom de la radio" autocomplete="off" enterkeyhint="search">
+  </form>
+  <div class="genres" id="countries" role="group" aria-label="Pays"></div>
+  <div class="genres" id="genres" role="group" aria-label="Genre"></div>
+  <div class="head">
+    <h2 id="title">Principales radios</h2>
+    <button id="addBtn" type="button">Ajouter un flux</button>
+  </div>
+  <p class="status" id="status" role="status" hidden></p>
+  <ul id="list"></ul>
+  <button class="more" id="more" type="button" hidden>Afficher plus</button>
+</main>
+
+<section class="player" aria-label="Lecteur">
+  <div class="txt" aria-live="polite"><b id="pName">Choisissez une radio</b><small id="pState">À l’arrêt</small></div>
+  <button class="icon fav" id="pFav" type="button" aria-label="Favori"></button>
+  <button class="icon" id="prev" type="button" aria-label="Favori précédent"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.500 12z"/></svg></button>
+  <button class="icon play" id="play" type="button" aria-label="Écouter"></button>
+  <button class="icon" id="next" type="button" aria-label="Favori suivant"><svg viewBox="0 0 24 24"><path d="M15.500 5H18v14h-2.500zM5 5v14l9.500-7z"/></svg></button>
+</section>
+
+<dialog id="sleepDlg" aria-labelledby="sleepT">
+  <h2 id="sleepT">Arrêter la radio dans</h2>
+  <div class="opts" id="sleepOpts"></div>
+</dialog>
+
+<dialog id="addDlg" aria-labelledby="addT">
+  <form id="addForm">
+    <h2 id="addT">Ajouter un flux</h2>
+    <label for="addName">Nom</label>
+    <input id="addName" required maxlength="80">
+    <label for="addUrl">Adresse du flux (https)</label>
+    <input id="addUrl" type="url" required pattern="https://.+" placeholder="https://" inputmode="url">
+    <div class="opts">
+      <button type="button" id="addCancel">Annuler</button>
+      <button class="main">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const audio = $('audio');
+
+  /* ---------- Données ---------- */
+  // Principales radios, relevées dans l'annuaire Radio Browser le 26/12/2026.
+  // [nom, description, adresse, adresse de secours]. Une adresse .m3u8 est un flux HLS.
+  const MAIN = {
+    FR: [
+      ['France Inter', 'Service public · généraliste', 'https://icecast.radiofrance.fr/franceinter-hifi.aac'],
+      ['France Info', 'Service public · info', 'https://icecast.radiofrance.fr/franceinfo-midfi.mp3', 'https://stream.radiofrance.fr/franceinfo/franceinfo_hifi.m3u8'],
+      ['France Culture', 'Service public · culture', 'https://icecast.radiofrance.fr/franceculture-midfi.mp3', 'https://stream.radiofrance.fr/franceculture/franceculture.m3u8?id=radiofrance'],
+      ['France Musique', 'Service public · classique, jazz', 'https://icecast.radiofrance.fr/francemusique-hifi.aac', 'https://stream.radiofrance.fr/francemusique/francemusique.m3u8'],
+      ['FIP', 'Service public · éclectique', 'https://icecast.radiofrance.fr/fip-midfi.mp3', 'https://stream.radiofrance.fr/fip/fip.m3u8'],
+      ['RFI Monde', 'Service public · international', 'https://rfiafrique64k.ice.infomaniak.ch/rfimonde-64.mp3'],
+      ['RTL', 'Généraliste', 'https://live.m6radio.quortex.io/webM89Hc99XApzgfhXNX8ASN5/grouprtl/national/short/audio-64000/index.m3u8'],
+      ['Europe 1', 'Généraliste', 'https://europe1.lmn.fm/europe1.mp3'],
+      ['RMC', 'Info, débats, sport', 'https://audio.bfmtv.com/rmcradio_128.mp3?aw_0_1st.playerId=RMC_audio_web&aggregator=RMC_audio_web'],
+      ['BFM Radio', 'Info', 'https://audio.bfmtv.com/bfmradio_128.mp3'],
+      ['Radio Classique', 'Classique', 'https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3'],
+      ['Jazz Radio', 'Jazz, soul', 'https://jazzradio.ice.infomaniak.ch/jazzradio-high.aac?i=84509'],
+      ['NRJ', 'Hits', 'https://streaming.nrjaudio.fm/ou5k6tirv93h'],
+      ['Nostalgie', 'Chansons et tubes', 'https://streaming.nrjaudio.fm/oug7girb92oc?origine=tingfm'],
+      ['Chérie FM', 'Pop', 'https://cdnradio.streamakaci.com/cheriefm1.mp3'],
+      ['Fun Radio', 'Dance', 'https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/groupfun/national/long/index.m3u8'],
+      ['Skyrock Hits', 'Rap', 'https://icecast.skyrock.net/s/hit_skyrock_aac_64k?tvr_name=radiofr&tvr_section1=64aac'],
+      ['RFM Pop-Rock', 'Pop, rock', 'https://stream.rfm.fr/rfm-wr10.aac'],
+      ['Toulouse FM', 'Locale · hits', 'https://n32a-eu.rcs.revma.com/1x41712gy7uvv'],
+    ],
+    GB: [
+      ['BBC World Service', 'Service public · international', 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service'],
+      ['BBC Radio 4', 'Service public · culture, débats', 'https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio%3d128000.norewind.m3u8'],
+      ['BBC Radio 1', 'Service public · musique actuelle', 'https://a.files.bbci.co.uk/ms6/live/3441A116-B12E-4D2F-ACA8-C1984642FA4B/audio/simulcast/hls/nonuk/audio_syndication_low_sbr_v1/aks/bbc_radio_one.m3u8'],
+      ['BBC Radio 3 Unwind', 'Service public · classique calme', 'https://as-hls-ww-live.akamaized.net/pool_30624046/live/ww/bbc_radio_three_unwind/bbc_radio_three_unwind.isml/bbc_radio_three_unwind-audio%3d320000.norewind.m3u8'],
+      ['LBC News', 'Info', 'https://media-ssl.musicradio.com/LBCNewsUK'],
+      ['Times Radio', 'Info, débats', 'https://times.live.stream.broadcasting.news/stream'],
+      ['talkSPORT', 'Sport', 'https://radio.talksport.com/stream'],
+      ['Classic FM', 'Classique', 'https://ice-sov.musicradio.com/ClassicFMHD?hdauth=:2000000000:a290d4b39a16153061d4c743008b9fe8d424a7e5ec6469d40acf51fdcd336e80'],
+      ['Capital', 'Hits', 'https://media-ssl.musicradio.com/CapitalUK'],
+      ['Heart 80s', 'Années 80', 'https://media-ssl.musicradio.com/Heart80sMP3'],
+      ['Smooth Chill', 'Détente', 'https://media-ssl.musicradio.com/ChillMP3'],
+      ['Gold', 'Classiques pop', 'https://media-ssl.musicradio.com/GoldMP3'],
+      ['Magic Radio', 'Pop', 'https://stream-mz.hellorayo.co.uk/magicnational.mp3?direct=true&aw_0_1st.playerid=BMUK_TuneIn&aw_0_1st.skey=7374499933&stationCode=mag'],
+      ['KISS', 'Dance, R&B', 'https://live-bauerkiss.sharp-stream.com/kissnational.aac?direct=true&aw_0_1st.skey=1602676850&rp_source=1'],
+      ['Absolute Radio 80s', 'Rock, années 80', 'https://stream-ar.hellorayo.co.uk/absolute80shigh.aac?aw_0_1st.skey=1602676850&direct=true&rp_source=1'],
+      ['Virgin Radio UK', 'Rock, pop', 'https://virgin.live.stream.broadcasting.news/stream'],
+      ['Planet Rock', 'Rock', 'https://stream-mz.hellorayo.co.uk/planetrock.aac?direct=true&aw_0_1st.playerid=BMUK_Airable&aw_0_1st.skey=6778249992'],
+    ],
+    US: [
+      ['WBUR Boston', 'Radio publique · info', 'https://fm909.wbur.org/wbur_www'],
+      ['KCRW Los Angeles', 'Radio publique · info, musique', 'https://streams.kcrw.com/kcrw_aac'],
+      ['KEXP Seattle', 'Associative · indé', 'https://kexp.streamguys1.com/kexp160.aac'],
+      ['KNKX Seattle', 'Radio publique · jazz, blues', 'https://knkx-live-a.edge.audiocdn.com/6285_128k?aw_0_1st.playerid=knkx.org'],
+      ['WBGO Newark', 'Radio publique · jazz', 'https://ais-sa8.cdnstream1.com/3629_128.mp3'],
+      ['WQXR New York', 'Radio publique · classique', 'https://stream.wqxr.org/wqxr-web'],
+      ['Bloomberg Radio', 'Économie', 'https://playerservices.streamtheworld.com/api/livestream-redirect/WRCAAMAAC.aac'],
+      ['CNN', 'Info', 'https://tunein.cdnstream1.com/2868_96.mp3'],
+      ['MSNBC', 'Info, opinion', 'https://tunein.cdnstream1.com/3511_96.mp3'],
+      ['Fox News Radio', 'Info, opinion', 'https://live.amperwave.net/direct/foxnewsradio-foxnewsradioaac-imc?source=fnr.web'],
+      ['SomaFM Groove Salad', 'Associative · ambient', 'https://ice6.somafm.com/groovesalad-128-mp3'],
+      ['Radio Paradise Rock', 'Associative · rock, qualité FLAC', 'https://stream.radioparadise.com/rock-flac'],
+    ],
+    AU: [
+      ['ABC NewsRadio', 'Service public · info', 'https://streaming.abc-cdn.net.au/audio/hls/newsradio.m3u8?source=web'],
+      ['ABC Radio National', 'Service public · culture, débats', 'https://mediaserviceslive.akamaized.net/hls/live/2038353/rnqld/index.m3u8'],
+      ['ABC Sydney', 'Service public · locale', 'https://streaming.abc-cdn.net.au/audio/hls/localsydney.m3u8?source=web'],
+      ['ABC Melbourne', 'Service public · locale', 'https://streaming.abc-cdn.net.au/audio/hls/localmelbourne.m3u8?source=web', 'https://mediaserviceslive.akamaized.net/hls/live/2038300/localmelbourne/masterhq.m3u8'],
+      ['triple j', 'Service public · indé', 'https://streaming.abc-cdn.net.au/audio/hls/triplejnsw.m3u8?source=web', 'https://mediaserviceslive.akamaized.net/hls/live/2038308/triplejnsw/master.m3u8'],
+      ['Double J', 'Service public · éclectique', 'https://streaming.abc-cdn.net.au/audio/hls/doublejnsw.m3u8?source=web'],
+      ['ABC Classic', 'Service public · classique', 'https://streaming.abc-cdn.net.au/audio/hls/classicfmnsw.m3u8?source=web'],
+      ['ABC Jazz', 'Service public · jazz', 'https://streaming.abc-cdn.net.au/audio/hls/abcjazz.m3u8?source=web', 'https://mediaserviceslive.akamaized.net/hls/live/2038319/abcjazz/index.m3u8'],
+      ['ABC Sport', 'Service public · sport', 'https://abc.streamguys1.com/live/sport/icecast.audio'],
+      ['2GB Sydney', 'Débats', 'https://28093.live.streamtheworld.com/2GBAAC_O/HLS/playlist.m3u8'],
+      ['3AW Melbourne', 'Débats', 'https://playerservices.streamtheworld.com/api/livestream-redirect/3AW.mp3'],
+      ['Sky News Australia', 'Info, opinion', 'https://playerservices.streamtheworld.com/api/livestream-redirect/NOVA_SKYNEWSAAC.aac'],
+      ['Gold 104.3', 'Classiques pop', 'https://ais-arn.streamguys1.com/au_004_icy'],
+      ['Fox 101.9', 'Hits', 'https://legacy.scahw.com.au/3fox_128'],
+      ['Triple M Classic Rock', 'Rock', 'https://sa47.scastream.com.au/live/2classicrock_128.stream/playlist.m3u8'],
+    ],
+    CA: [
+      ['ICI Première Montréal', 'Service public · généraliste, en français', 'https://rcavliveaudio.akamaized.net/hls/live/2006635/P-2QMTL0_MTL/playlist.m3u8', 'https://rcavliveaudio.akamaized.net/hls/live/2006635/P-2QMTL0_MTL/adaptive_192/master.m3u8'],
+      ['ICI Musique Québec', 'Service public · musique, en français', 'https://rcavliveaudio.akamaized.net/hls/live/2006650/M-7QQUE0_QUE/master.m3u8'],
+      ['98.5 Montréal', 'Info, débats, en français', 'https://playerservices.streamtheworld.com/api/livestream-redirect/CHMPFMAAC.m3u8', 'https://14133.live.streamtheworld.com/CHMPFMAAC/HLS/playlist.m3u8'],
+      ['CBC Radio One Toronto', 'Service public · info, culture', 'https://cbcradiolive.akamaized.net/hls/live/2041036/ES_R1ETR/master.m3u8'],
+      ['CBC Radio One Vancouver', 'Service public · info, culture', 'https://cbcradiolive.akamaized.net/hls/live/2041050/ES_R1PVC/master.m3u8'],
+      ['CBC Music Toronto', 'Service public · musique', 'https://cbcradiolive.akamaized.net/hls/live/2041057/ES_R2ETR/master.m3u8'],
+      ['CityNews 680 Toronto', 'Info', 'https://rogers-hls.leanstream.co/rogers/tor680.stream/playlist.m3u8'],
+      ['CHOM 97.7 Montréal', 'Rock', 'https://rogers-hls.leanstream.co/rogers/chomfm.stream/playlist.m3u8'],
+      ['WEFUNK', 'Funk, hip-hop', 'https://s-00.wefunkradio.com:8443/wefunk64.mp3'],
+    ],
+  };
+  const isHls = url => /\.m3u8(\?|$)/i.test(url);
+  const main = {};
+  for (const [code, rows] of Object.entries(MAIN)) {
+    main[code] = rows.map(([name, info, url, alt]) => ({ id: url, name, url, alt, logo: '', info, hls: isHls(url) }));
+  }
+  // Favoris proposés au premier lancement : tous supprimables.
+  const pick = (code, name) => main[code].find(s => s.name === name);
+  const STARTERS = [
+    pick('FR', 'France Inter'), pick('FR', 'FIP'), pick('FR', 'France Culture'), pick('GB', 'BBC World Service'),
+    pick('US', 'KEXP Seattle'), pick('AU', 'ABC NewsRadio'), pick('CA', 'ICI Première Montréal'),
+  ];
+
+  const GENRES = [
+    ['Principales', 'main'], ['Toutes', ''], ['Info', 'news'], ['Débats', 'talk'], ['Jazz', 'jazz'], ['Classique', 'classical'],
+    ['Rock', 'rock'], ['Pop', 'pop'], ['Électro', 'electronic'], ['Hip-hop', 'hip-hop'],
+    ['Années 80', '80s'], ['Lounge', 'lounge'], ['Reggae', 'reggae'], ['Blues', 'blues'], ['Sport', 'sports'],
+  ];
+  const COUNTRIES = [
+    ['FR', 'France'], ['GB', 'Royaume-Uni'], ['US', 'États-Unis'], ['AU', 'Australie'], ['CA', 'Canada'],
+    ['', 'Monde'], ['BE', 'Belgique'], ['CH', 'Suisse'], ['IE', 'Irlande'], ['ES', 'Espagne'], ['IT', 'Italie'],
+    ['DE', 'Allemagne'], ['PT', 'Portugal'], ['NL', 'Pays-Bas'], ['MA', 'Maroc'], ['DZ', 'Algérie'],
+    ['TN', 'Tunisie'], ['SN', 'Sénégal'], ['CI', 'Côte d’Ivoire'], ['BR', 'Brésil'], ['JP', 'Japon'],
+  ];
+
+  // Mémoire locale du téléphone. L'appli fonctionne aussi sans elle.
+  const store = {
+    get(key, fallback) { try { return JSON.parse(localStorage.getItem('ondes.' + key)) ?? fallback; } catch { return fallback; } },
+    set(key, value) { try { localStorage.setItem('ondes.' + key, JSON.stringify(value)); } catch {} },
+  };
+
+  let favs = store.get('favs', STARTERS);
+  let current = store.get('last', null) || favs[0] || null;
+  let state = 'stopped';               // stopped | loading | playing | error
+  let results = [], offset = 0, genre = 'main', country = store.get('country', 'FR'), searchId = 0;
+  const PAGE = 40;
+
+  /* ---------- Icônes ---------- */
+  const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/></svg>';
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+  const STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>';
+
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids);
+    return node;
+  };
+  const isFav = s => !!s && favs.some(f => f.url === s.url);
+
+  /* ---------- Annuaire Radio Browser ---------- */
+  let servers = ['de1.api.radio-browser.info', 'fi1.api.radio-browser.info'];
+  const getJSON = async (host, path) => {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+    const res = await fetch(`https://${host}/json/${path}`, { signal: ctl.signal }).finally(() => clearTimeout(timer));
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  };
+  const serversReady = getJSON('all.api.radio-browser.info', 'servers').then(list => {
+    const names = [...new Set(list.map(s => s.name))].filter(n => /^[\w.-]+\.radio-browser\.info$/.test(n));
+    if (names.length) servers = names.sort(() => Math.random() - .5);
+  }).catch(() => {});
+
+  const api = async path => {
+    await serversReady;
+    let error;
+    for (const host of servers) {
+      try { return await getJSON(host, path); } catch (e) { error = e; }
+    }
+    throw error;
+  };
+
+  const toStation = r => ({
+    id: r.stationuuid,
+    uuid: r.stationuuid,
+    name: r.name.trim() || 'Radio sans nom',
+    url: r.url_resolved || r.url,
+    logo: /^https:/.test(r.favicon) ? r.favicon : '',
+    info: [r.country, (r.tags || '').split(',').filter(Boolean).slice(0, 2).join(', '), r.bitrate ? r.bitrate + ' kb/s' : '']
+      .filter(Boolean).join(' · '),
+    hls: r.hls === 1,
+  });
+
+  async function search(append = false) {
+    const mine = ++searchId;
+    const name = $('q').value.trim();
+    if (!append) { offset = 0; results = []; $('list').replaceChildren(); }
+    const groups = country ? (main[country] ? [country] : []) : Object.keys(main);
+    if (!name && genre === 'main' && groups.length) { // liste intégrée, sans réseau
+      $('title').textContent = 'Principales radios';
+      $('more').hidden = true;
+      say('');
+      results = groups.flatMap(code => main[code]);
+      drawList(country ? null : groups);
+      return;
+    }
+    const tag = genre === 'main' ? '' : genre;
+    if (name && !append) { // les principales d'abord
+      const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      results = groups.flatMap(code => main[code]).filter(s => plain(s.name).includes(plain(name)));
+      drawList();
+    }
+    $('title').textContent = name ? 'Résultats' : tag ? GENRES.find(g => g[1] === tag)[0] : 'Les plus écoutées';
+    $('more').hidden = true;
+    say('Recherche…');
+
+    const params = new URLSearchParams({
+      hidebroken: 'true', is_https: 'true', order: 'clickcount', reverse: 'true', limit: PAGE, offset,
+    });
+    if (name) params.set('name', name);
+    if (tag) params.set('tag', tag);
+    if (country) params.set('countrycode', country);
+
+    try {
+      const rows = await api('stations/search?' + params);
+      if (mine !== searchId) return;   // une recherche plus récente est partie
+      const seen = new Set(results.map(s => s.url));
+      for (const s of rows.map(toStation)) {
+        if (s.url.startsWith('https:') && !seen.has(s.url)) { seen.add(s.url); results.push(s); }
+      }
+      offset += PAGE;
+      $('more').hidden = rows.length < PAGE;
+      say(results.length ? '' : 'Aucune radio trouvée. Essayez « Monde » ou un autre nom.');
+      drawList();
+    } catch {
+      if (mine === searchId) say('Annuaire injoignable. Vérifiez la connexion, puis relancez. Vos favoris restent disponibles.');
+    }
+  }
+  const say = text => { $('status').textContent = text; $('status').hidden = !text; };
+
+  /* ---------- Lecture ---------- */
+  let hls = null, retries = 0, retryTimer = 0, watchdog = 0, attempt = 0;
+
+  // hls.js n'est chargé que si le navigateur ne lit pas ce format lui-même.
+  let hlsLib = null;
+  const loadHls = () => hlsLib ??= new Promise((ok, ko) => {
+    document.head.append(el('script', {
+      src: 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js',
+      onload: ok, onerror: () => { hlsLib = null; ko(new Error('hls')); },
+    }));
+  });
+
+  function release() {
+    attempt++;                         // les réponses tardives de l'essai précédent sont ignorées
+    clearTimeout(retryTimer); clearTimeout(watchdog);
+    hls?.destroy(); hls = null;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();                      // coupe le flux et la consommation de données
+  }
+
+  function play(station, isRetry = false) {
+    if (!station) return;
+    // Une tentative sur deux passe par l'adresse de secours, s'il y en a une.
+    const url = isRetry && station.alt && retries % 2 ? station.alt : station.url;
+    release();
+    if (!isRetry) {
+      retries = 0;
+      if (station.uuid) api('url/' + station.uuid).catch(() => {}); // statistiques de l'annuaire
+    }
+    current = station;
+    store.set('last', station);
+    setState('loading');
+    const mine = attempt, fail = () => { if (mine === attempt) failed(); };
+    watchdog = setTimeout(fail, 15000);
+    const started = () => audio.play().catch(e => {
+      if (mine !== attempt || e.name === 'AbortError') return;
+      if (e.name === 'NotAllowedError') { release(); setState('stopped'); } else fail();
+    });
+
+    if ((station.hls || isHls(url)) && !audio.canPlayType('application/vnd.apple.mpegurl')) {
+      loadHls().then(() => {
+        if (mine !== attempt) return;
+        hls = new Hls();
+        hls.on(Hls.Events.ERROR, (_, d) => d.fatal && fail());
+        hls.on(Hls.Events.MANIFEST_PARSED, started);
+        hls.loadSource(url);
+        hls.attachMedia(audio);
+      }).catch(fail);
+    } else {
+      audio.src = url;
+      started();
+    }
+  }
+
+  // Coupure réseau : trois nouvelles tentatives espacées, puis message.
+  function failed() {
+    if (state !== 'loading' && state !== 'playing') return;
+    const station = current;
+    release();
+    if (retries < 3) {
+      retries++;
+      setState('loading');
+      retryTimer = setTimeout(() => play(station, true), retries * 1500);
+    } else setState('error');
+  }
+
+  function stop() { release(); setState('stopped'); }
+  const toggle = () => state === 'playing' || state === 'loading' ? stop() : play(current);
+
+  function step(dir) {
+    if (!favs.length) return;
+    const i = favs.findIndex(f => f.url === current?.url);
+    play(favs[i < 0 ? 0 : (i + dir + favs.length) % favs.length]);
+  }
+
+  audio.addEventListener('playing', () => { clearTimeout(watchdog); retries = 0; setState('playing'); });
+  audio.addEventListener('waiting', () => {
+    if (state !== 'playing') return;
+    clearTimeout(watchdog); watchdog = setTimeout(failed, 12000);
+  });
+  audio.addEventListener('timeupdate', () => { if (state === 'playing') clearTimeout(watchdog); });
+  audio.addEventListener('error', () => { if (audio.getAttribute('src') && !hls) failed(); });
+  audio.addEventListener('ended', failed);
+  // Pause imposée par le système (appel téléphonique, casque débranché).
+  audio.addEventListener('pause', () => { if (state === 'playing' && !audio.ended) stop(); });
+
+  function setState(next) {
+    state = next;
+    drawPlayer(); drawBand(); markList();
+    const media = navigator.mediaSession;
+    if (!media) return;
+    if (current && window.MediaMetadata) {
+      media.metadata = new MediaMetadata({
+        title: current.name, artist: 'Ondes', artwork: [{ src: current.logo || iconURL, sizes: '512x512' }],
+      });
+    }
+    media.playbackState = next === 'playing' || next === 'loading' ? 'playing' : 'paused';
+  }
+  if (navigator.mediaSession) {
+    const actions = { play: () => play(current), pause: stop, stop, previoustrack: () => step(-1), nexttrack: () => step(1) };
+    for (const [name, fn] of Object.entries(actions)) {
+      try { navigator.mediaSession.setActionHandler(name, fn); } catch {}
+    }
+  }
+
+  /* ---------- Affichage ---------- */
+  const STATES = { stopped: 'À l’arrêt', loading: 'Connexion…', playing: 'En direct', error: 'Flux indisponible' };
+
+  function drawPlayer() {
+    $('pName').textContent = current?.name || 'Choisissez une radio';
+    $('pState').textContent = STATES[state];
+    const active = state === 'playing' || state === 'loading';
+    $('play').innerHTML = active ? STOP : PLAY;
+    $('play').setAttribute('aria-label', active ? 'Arrêter' : 'Écouter');
+    $('play').classList.toggle('busy', state === 'loading');
+    $('play').disabled = !current;
+    $('pFav').innerHTML = HEART;
+    $('pFav').hidden = !current;
+    $('pFav').setAttribute('aria-pressed', isFav(current));
+  }
+
+  function buildBand() {
+    $('hint').hidden = !favs.length;
+    $('band').replaceChildren(...favs.map(f => {
+      const b = el('button', { className: 'stop', type: 'button', onclick: () => play(f) }, el('span', { textContent: f.name }));
+      b.dataset.url = f.url;
+      return b;
+    }));
+    if (!favs.length) $('band').append(el('p', { className: 'empty', textContent: 'Touchez un cœur.' }));
+    centred = null;
+    drawBand();
+  }
+  let centred = null;
+  function drawBand() {
+    for (const b of $('band').querySelectorAll('.stop')) {
+      const on = b.dataset.url === current?.url;
+      b.setAttribute('aria-current', on);
+      if (on && centred !== current.url) {
+        const smooth = centred !== null;
+        centred = current.url;
+        // scrollTo sur la bande seule : la page ne bouge pas.
+        $('band').scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - $('band').clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' });
+      }
+    }
+  }
+
+  function logo(s) {
+    const initials = s.name.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '♪';
+    const box = el('span', { className: 'logo', textContent: initials });
+    box.setAttribute('aria-hidden', 'true');
+    if (s.logo) {
+      const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', onerror: () => box.replaceChildren(initials) });
+      img.src = s.logo;
+      box.replaceChildren(img);
+    }
+    return box;
+  }
+
+  function drawList(groups) {
+    const rows = results.map(s => {
+      const heart = el('button', { className: 'icon fav', type: 'button', innerHTML: HEART, onclick: () => toggleFav(s) });
+      heart.setAttribute('aria-label', 'Favori : ' + s.name);
+      const row = el('button', { className: 'row', type: 'button', onclick: () => play(s) }, logo(s),
+        el('span', { className: 'txt' }, el('b', { textContent: s.name }), el('small', { textContent: s.info })));
+      const li = el('li', {}, row, heart);
+      li.dataset.url = s.url;
+      return li;
+    });
+    if (groups) { // un intertitre par pays
+      let at = 0;
+      for (const code of groups) {
+        rows.splice(at, 0, el('li', { className: 'group', textContent: COUNTRIES.find(c => c[0] === code)[1] }));
+        at += main[code].length + 1;
+      }
+    }
+    $('list').replaceChildren(...rows);
+    markList();
+  }
+  function markList() {
+    for (const li of $('list').querySelectorAll('li[data-url]')) {
+      li.classList.toggle('on', li.dataset.url === current?.url);
+      li.querySelector('.fav').setAttribute('aria-pressed', favs.some(f => f.url === li.dataset.url));
+    }
+  }
+
+  function toggleFav(s) {
+    favs = isFav(s) ? favs.filter(f => f.url !== s.url) : [...favs, s];
+    store.set('favs', favs);
+    buildBand(); drawPlayer(); markList();
+  }
+
+  /* ---------- Minuterie ---------- */
+  let sleepAt = 0;
+  const setSleep = min => { sleepAt = min ? Date.now() + min * 60000 : 0; $('sleepDlg').close(); tick(); };
+  function tick() {
+    if (sleepAt && Date.now() >= sleepAt) { sleepAt = 0; stop(); }
+    $('sleepBtn').textContent = sleepAt ? `Arrêt dans ${Math.ceil((sleepAt - Date.now()) / 60000)} min` : 'Minuterie';
+  }
+  setInterval(tick, 5000);
+  audio.addEventListener('timeupdate', () => { if (sleepAt && Date.now() >= sleepAt) tick(); }); // écran verrouillé
+  $('sleepOpts').append(...[15, 30, 45, 60, 90, 0].map(m =>
+    el('button', { type: 'button', textContent: m ? m + ' min' : 'Désactiver', onclick: () => setSleep(m) })));
+
+  /* ---------- Commandes ---------- */
+  function chips(box, items, value, choose) {
+    box.append(...items.map(([label, v]) => {
+      const b = el('button', { type: 'button', textContent: label });
+      b.setAttribute('aria-pressed', v === value);
+      b.onclick = () => {
+        for (const x of box.children) x.setAttribute('aria-pressed', x === b);
+        choose(v);
+        search();
+      };
+      return b;
+    }));
+  }
+  chips($('countries'), COUNTRIES.map(([v, t]) => [t, v]), country, v => { country = v; store.set('country', v); });
+  chips($('genres'), GENRES, genre, v => { genre = v; });
+
+  let typing = 0;
+  $('q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(search, 450); });
+  $('form').onsubmit = e => { e.preventDefault(); clearTimeout(typing); $('q').blur(); search(); };
+  $('more').onclick = () => search(true);
+  $('play').onclick = toggle;
+  $('prev').onclick = () => step(-1);
+  $('next').onclick = () => step(1);
+  $('pFav').onclick = () => current && toggleFav(current);
+  $('sleepBtn').onclick = () => $('sleepDlg').showModal();
+  $('addBtn').onclick = () => $('addDlg').showModal();
+  $('addCancel').onclick = () => $('addDlg').close();
+  $('addForm').onsubmit = e => {
+    e.preventDefault();
+    const url = $('addUrl').value.trim();
+    const s = { id: url, name: $('addName').value.trim() || 'Ma radio', url, logo: '', info: 'Flux ajouté', hls: isHls(url) };
+    if (!isFav(s)) toggleFav(s);
+    e.target.reset();
+    $('addDlg').close();
+    play(s);
+  };
+  for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d) d.close(); };
+
+  /* ---------- Appli installée : ouverture même sans réseau ---------- */
+  const iconURL = new URL('icon-512.png', location.href).href;
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  /* ---------- Démarrage ---------- */
+  buildBand(); drawPlayer(); search();
+}
+</script>
+</body>
+</html>
