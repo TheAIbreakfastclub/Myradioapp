@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.2.0 — 26 décembre 2026
+
+### Ajouté
+- Rubrique Podcasts : classements par pays, catégorie et thème, recherche filtrable.
+- Fiche de chaque podcast avec ses épisodes, et lien vers Apple Podcasts.
+- Lecture d'épisode : pause, reprise à la même position, sauts de −15 et +30 secondes, vitesse.
+- Podcasts suivis, sous « Mes podcasts ».
+
 ## 1.1.0 — 26 décembre 2026
 
 ### Ajouté

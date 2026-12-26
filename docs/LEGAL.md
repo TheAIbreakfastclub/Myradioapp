@@ -11,6 +11,13 @@ Document d'information. Il ne remplace pas l'avis d'un juriste.
 
 Demande de retrait d'une station : ouvrir un [ticket](https://github.com/TheAIbreakfastclub/Myradioapp/issues).
 
+## Podcasts
+
+- L'écoute est gratuite et se fait depuis le serveur choisi par chaque éditeur. Rien n'est copié ni rediffusé.
+- Les épisodes, pochettes et résumés restent protégés : Ondes ne donne aucun droit de réutilisation.
+- Les classements et la recherche viennent d'Apple. Chaque fiche renvoie vers Apple Podcasts.
+- Les [conditions d'Apple](https://performance-partners.apple.com/resources/documentation/itunes-store-web-service-search-api/) limitent l'usage des contenus promotionnels, dont les pochettes d'albums. Elles ne citent pas les podcasts. À vérifier avant toute diffusion large ou commerciale.
+
 ## Composants de tiers
 
 | Élément | Statut |
@@ -20,7 +27,7 @@ Demande de retrait d'une station : ouvrir un [ticket](https://github.com/TheAIbr
 
 ## Données conservées sur l'appareil
 
-Favoris, dernière station et pays, dans le stockage du navigateur. Effacer les données du site les supprime.
+Favoris, podcasts suivis, positions de lecture, dernière écoute, pays et vitesse, dans le stockage du navigateur. Effacer les données du site les supprime.
 
 ## Requêtes envoyées à des tiers
 
@@ -32,8 +39,9 @@ Comme pour toute page web, chaque service reçoit au moins l'adresse IP de l'app
 | Radio Browser | Demande de la liste des serveurs | À l'ouverture |
 | Radio Browser | Mots cherchés, pays, genre | À chaque recherche |
 | Radio Browser | Station écoutée, pour ses statistiques | À la lecture d'une station de l'annuaire |
-| La radio | Demande du flux | À l'écoute |
-| Sites hébergeant les logos | Demande de l'image | À l'affichage des résultats |
+| Apple | Mots cherchés, pays, thème, podcast ouvert | Dans la rubrique Podcasts |
+| La radio ou l'hébergeur du podcast | Demande du flux ou de l'épisode | À l'écoute |
+| Sites hébergeant logos et pochettes | Demande de l'image | À l'affichage des résultats |
 | cdnjs (Cloudflare) | Demande de hls.js | Si le navigateur ne lit pas le HLS |
 
 La page demande au navigateur de ne pas transmettre son adresse à ces services (`no-referrer`).

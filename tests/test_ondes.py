@@ -35,11 +35,34 @@ WAV = tone()
 DIRECTORY = ['Radio Nova', 'Radio Nova Bruxelles', '<img src=x onerror=alert(1)>', 'Un nom de radio vraiment très long pour un téléphone']
 
 
+SHOWS = ['La Science', 'Une chronique', '<b>Piège</b>']
+
+
+def chart(count=3):
+    return {'feed': {'entry': [
+        {'id': {'attributes': {'im:id': str(i)}}, 'im:name': {'label': n}, 'im:artist': {'label': 'Studio'}, 'im:image': [],
+         'summary': {'label': 'Résumé'}, 'category': {'attributes': {'im:id': '1533', 'label': 'Sciences'}},
+         'link': {'attributes': {'href': 'https://podcasts.apple.com/x'}}} for i, n in enumerate(SHOWS[:count])]}}
+
+
+def apple(url):
+    """Réponses simulées d'Apple Podcasts."""
+    if '/rss/toppodcasts/' in url:
+        return chart()
+    if '/lookup' in url:
+        return {'results': [{'kind': 'podcast'}] + [
+            {'trackId': i, 'trackName': f'Épisode {i}', 'episodeUrl': f'http://son.test/ep{i}.wav', 'episodeContentType': 'audio',
+             'releaseDate': f'2026-12-0{i}T06:00:00Z', 'trackTimeMillis': 60000} for i in (1, 2)]}
+    return {'results': [
+        {'collectionId': 7, 'collectionName': 'Climat', 'artistName': 'Studio', 'genreIds': ['1537', '26'], 'collectionViewUrl': 'https://podcasts.apple.com/y'},
+        {'collectionId': 8, 'collectionName': 'Climat au bureau', 'artistName': 'Studio', 'genreIds': ['1321', '26'], 'collectionViewUrl': 'https://podcasts.apple.com/z'}]}
+
+
 class Net:
     """Remplace Internet. `down` : morceaux d'adresses en panne."""
 
     def __init__(self):
-        self.down, self.seen = set(), []
+        self.down, self.seen, self.cors = set(), [], True
 
     def __call__(self, route):
         url = route.request.url
@@ -48,6 +71,14 @@ class Net:
         self.seen.append(url)
         if any(part in url for part in self.down):
             return route.abort()
+        if 'itunes.apple.com' in url:
+            data = json.dumps(apple(url))
+            call = parse_qs(urlparse(url).query).get('callback')
+            if call:
+                return route.fulfill(body=f'{call[0]}({data});', content_type='text/javascript')
+            if not self.cors:                   # lecture directe refusée par le navigateur
+                return route.abort()
+            return route.fulfill(body=data, content_type='application/json', headers=CORS)
         if 'radio-browser.info' in url:
             query = {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
             rows = []
@@ -165,12 +196,72 @@ def check_timer(page, net):
     expect(page.locator('#pState')).to_have_text('À l’arrêt')
 
 
+def check_podcasts(page, net):
+    rows, title = page.locator('#list .row b'), page.locator('#title')
+    page.click('#tabPods')
+    expect(title).to_have_text('Top France')
+    expect(rows).to_have_text(SHOWS)            # un nom piégé reste du texte
+    expect(page.locator('.rank').first).to_have_text('1')
+    expect(page.locator('#countries [data-v=""]')).to_be_hidden()
+    page.locator('#cats button', has_text='Sciences').click()
+    page.locator('#themes button', has_text='Chimie').click()
+    expect(title).to_have_text('Top France · Chimie')
+    page.locator('#countries button', has_text='Canada').click()
+    expect(title).to_have_text('Top Canada · Chimie')
+    assert '/ca/rss/toppodcasts/limit=100/genre=1539/json' in net.seen[-1], net.seen[-1]
+    page.click('#themes [data-v="1537"]')          # Nature
+    page.fill('#q', 'climat')                   # recherche filtrée par thème
+    expect(rows).to_have_text(['Climat'])
+    page.locator('#cats button', has_text='Top général').click()
+    expect(rows).to_have_text(['Climat', 'Climat au bureau'])
+    assert page.evaluate('document.documentElement.scrollWidth') <= 360, 'débordement horizontal'
+
+
+def check_episodes(page, net):
+    state = page.locator('#pState')
+    page.click('#tabPods')
+    page.locator('#list .row').first.click()
+    expect(page.locator('#eps b')).to_have_text(['Épisode 2', 'Épisode 1'])   # le plus récent d'abord
+    page.click('#follow')
+    page.locator('#eps .row').first.click()
+    expect(state).to_have_text('La Science')
+    assert net.seen[-1].startswith('https://son.test/'), 'épisode non sécurisé'
+    page.click('#next')
+    page.wait_for_function("document.getElementById('audio').currentTime > 29")
+    page.click('#play')
+    expect(state).to_have_text('En pause')
+    page.click('#speed')
+    expect(page.locator('#speed')).to_have_text('1,25×')
+    page.reload()                               # la position survit à la fermeture
+    expect(page.locator('#tNow')).to_have_text(re.compile(r'0:(29|3\d)'))
+    page.click('#play')
+    page.wait_for_function("document.getElementById('audio').currentTime > 29")
+    expect(state).to_have_text('La Science')
+    page.locator('#cats button', has_text='Mes podcasts').click()
+    expect(page.locator('#list .row b')).to_have_text(['La Science'])
+    page.locator('#list .row').first.click()
+    page.go_back()                              # bouton Retour du téléphone
+    expect(page.locator('#browse')).to_be_visible()
+    page.click('#tabRadios')
+    page.locator('.row', has_text='Europe 1').click()
+    expect(state).to_have_text('En direct')
+    expect(page.locator('#seek')).to_be_hidden()
+
+
+def check_apple_without_cors(page, net):
+    net.cors = False
+    page.click('#tabPods')
+    expect(page.locator('#list .row')).to_have_count(3)
+    assert 'callback=' in net.seen[-1]
+
+
 def main():
     check_files()
     print('ok  fichiers')
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get('ONDES_CHROME'), args=['--no-sandbox'])
-        for check in (check_lists, check_search, check_player, check_backup, check_failure, check_favourites, check_timer):
+        for check in (check_lists, check_search, check_player, check_backup, check_failure, check_favourites, check_timer,
+                      check_podcasts, check_episodes, check_apple_without_cors):
             context = browser.new_context(viewport={'width': 360, 'height': 740}, locale='fr-FR')
             net, errors = Net(), []
             context.route('**/*', net)

@@ -1,14 +1,14 @@
 # Ondes
 
-Web-app installable pour écouter la radio en direct, sur téléphone et tablette. Sans compte, sans clé d'API, sans publicité ajoutée.
+Web-app installable pour écouter la radio en direct et des podcasts, sur téléphone et tablette. Sans compte, sans clé d'API, sans publicité ajoutée.
 
 **[Ouvrir l'application](https://theaibreakfastclub.github.io/Myradioapp/)**
 
 [![Tests](https://github.com/TheAIbreakfastclub/Myradioapp/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAIbreakfastclub/Myradioapp/actions/workflows/ci.yml)
 
-| Accueil | Recherche |
+| Radios | Podcasts (données d'exemple) |
 | :---: | :---: |
-| <img src="docs/images/accueil.png" width="280" alt="Écran d'accueil : cadran des favoris et principales radios françaises"> | <img src="docs/images/recherche.png" width="280" alt="Recherche « jazz » : liste de stations trouvées"> |
+| <img src="docs/images/accueil.png" width="280" alt="Écran d'accueil : cadran des favoris et principales radios françaises"> | <img src="docs/images/podcasts.png" width="280" alt="Classement des podcasts de sciences, avec données d’exemple"> |
 
 ## Sommaire
 
@@ -34,6 +34,10 @@ Web-app installable pour écouter la radio en direct, sur téléphone et tablett
 | Favoris | Cadran à faire défiler, conservé sur l'appareil | Testé |
 | Adresse de secours | Neuf stations ont un second flux en cas de panne | Testé |
 | Flux HLS | Lecture native, ou par hls.js si le navigateur ne sait pas | Fonctionnel |
+| Classements de podcasts | Top 100 dans 20 pays, 19 catégories et leurs thèmes | Testé |
+| Recherche de podcasts | Par mot, filtrable par pays, catégorie et thème | Testé |
+| Épisodes | Les 100 derniers au plus, reprise à la même position, saut et vitesse | Testé |
+| Podcasts suivis | Conservés sur l'appareil, sous « Mes podcasts » | Testé |
 | Minuterie | Arrêt après 15 à 90 minutes | Testé |
 | Flux personnel | Ajout d'une adresse `https` | Testé |
 | Ouverture hors ligne | L'interface s'ouvre sans réseau, l'écoute exige une connexion | Fonctionnel |
@@ -69,16 +73,17 @@ Détails : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | :--- | :--- | :--- |
 | HTML, CSS et JavaScript natifs | Application | Voir [LICENSE.txt](LICENSE.txt) |
 | [Radio Browser](https://www.radio-browser.info/) | Annuaire des stations | Données du domaine public |
+| [API de recherche d'Apple](https://performance-partners.apple.com/search-api) et classements | Podcasts : classements, recherche, épisodes | Gratuit et sans clé, conditions d'Apple |
 | [hls.js 1.5.13](https://github.com/video-dev/hls.js) | Flux HLS, chargé seulement si nécessaire | Apache 2.0 |
 | [Playwright](https://playwright.dev/) | Tests uniquement | Apache 2.0 |
 
-Les noms, logos et programmes des radios appartiennent à leurs éditeurs. Voir [docs/LEGAL.md](docs/LEGAL.md).
+Les noms, logos, pochettes, programmes et podcasts appartiennent à leurs éditeurs. Ondes sert à les écouter, pas à les réutiliser. Voir [docs/LEGAL.md](docs/LEGAL.md).
 
 ## Données personnelles
 
-- Favoris, dernière station et pays restent dans le navigateur de l'appareil.
+- Favoris, podcasts suivis, positions de lecture et réglages restent dans le navigateur de l'appareil.
 - Ondes n'a ni compte, ni cookie, ni mesure d'audience.
-- Des services tiers reçoivent des requêtes : annuaire, radios, hébergeur. Le détail est dans [docs/LEGAL.md](docs/LEGAL.md).
+- Des services tiers reçoivent des requêtes : annuaire, Apple, radios, hébergeurs. Le détail est dans [docs/LEGAL.md](docs/LEGAL.md).
 
 ## Développement local
 
@@ -106,6 +111,9 @@ GitHub Pages publie la branche `main`, dossier racine. Tout envoi sur `main` met
 
 - Les adresses des flux changent sans préavis. Elles ont été relevées le 26 décembre 2026.
 - Les publicités des radios commerciales font partie du flux et ne sont pas retirées.
+- Apple limite sa recherche à environ 20 appels par minute. Ondes garde les réponses dix minutes.
+- Les podcasts réservés aux abonnés et certains flux privés n'apparaissent pas.
+- Les épisodes ne se téléchargent pas : l'écoute exige une connexion.
 - Certaines radios limitent l'écoute à leur pays.
 - Absentes de l'annuaire à cette date : BBC Radio 2, BBC 6 Music, WNYC et RTL2.
 

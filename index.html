@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Ondes</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Écouter la radio de son choix, en direct.">
+<meta name="description" content="Écouter la radio en direct et des podcasts.">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -119,7 +119,7 @@ li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 .player {
   position: fixed; inset: auto 0 0; background: #26080e; color: #fff; z-index: 5;
   padding: 10px max(12px, calc(50% - 488px)) calc(10px + env(safe-area-inset-bottom));
-  display: flex; align-items: center; gap: 4px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
 }
 .player .txt small { color: #e3bcc3; }
 .player .play { width: 56px; height: 56px; background: var(--needle); color: #26080e; margin: 0 4px; }
@@ -129,6 +129,30 @@ li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 .player .fav[aria-pressed=true] svg { fill: currentColor; }
 .busy svg { animation: pulse 1s infinite alternate; }
 @keyframes pulse { to { opacity: .25; } }
+
+/* ---------- Podcasts ---------- */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 14px; background: var(--chip); }
+.tabs button { min-height: 44px; border-radius: 10px; font-weight: 600; }
+.tabs button[aria-pressed=true] { background: var(--red); color: #fff; }
+.pod .dial, .pod .hint, .pod #genres, .pod #addBtn, .pod #countries [data-v=""],
+body:not(.pod) #cats, body:not(.pod) #themes, body:not(.pod) .source { display: none; }
+.pod .top { padding-bottom: 14px; }
+.themes button { background: none; border: 1.5px solid var(--line); }
+.rank { flex: none; width: 26px; text-align: center; font-weight: 700; color: var(--soft); }
+.back { min-height: 44px; padding: 0 8px 0 0; color: var(--link); font-weight: 600; }
+.cover { display: flex; gap: 14px; align-items: center; margin-top: 6px; }
+.cover .logo { width: 104px; height: 104px; font-size: 28px; }
+.cover h2 { line-height: 1.15; }
+.cover p { margin: 4px 0 0; color: var(--soft); }
+.desc { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; margin: 14px 0 0; }
+.opts a { display: grid; place-items: center; min-height: 48px; border-radius: 12px; background: var(--chip); color: inherit; font-weight: 600; text-decoration: none; }
+.epsT { margin: 22px 0 4px; }
+#eps b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.seek { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.seek input { flex: 1; height: 32px; accent-color: var(--needle); }
+.seek button { min-width: 48px; min-height: 36px; border-radius: 18px; background: #ffffff22; color: #fff; }
+.long { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+.skip { font-size: 15px; font-weight: 700; }
 
 /* ---------- Écran bas : tablette ou téléphone en paysage ---------- */
 @media (max-height: 640px) and (min-width: 600px) {
@@ -166,6 +190,11 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
 </header>
 
 <main>
+  <div class="tabs" role="group" aria-label="Rubrique">
+    <button id="tabRadios" type="button">Radios</button>
+    <button id="tabPods" type="button">Podcasts</button>
+  </div>
+  <div id="browse">
   <form class="find" id="form" role="search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
     <input id="q" type="search" placeholder="Chercher une station" aria-label="Chercher une station" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
@@ -173,6 +202,8 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   </form>
   <div class="genres" id="countries" role="group" aria-label="Pays"></div>
   <div class="genres" id="genres" role="group" aria-label="Genre"></div>
+  <div class="genres" id="cats" role="group" aria-label="Catégorie"></div>
+  <div class="genres themes" id="themes" role="group" aria-label="Thème"></div>
   <div class="head">
     <h2 id="title">Principales radios</h2>
     <button id="addBtn" type="button">Ajouter un flux</button>
@@ -180,9 +211,33 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   <p class="status" id="status" role="status" hidden></p>
   <ul id="list"></ul>
   <button class="more" id="more" type="button" hidden>Afficher plus</button>
+  <p class="status source">Classements et recherche : Apple Podcasts.</p>
+  </div>
+
+  <section id="show" aria-labelledby="showName" hidden>
+    <button class="back" id="back" type="button">‹ Retour</button>
+    <div class="cover">
+      <span id="showLogo"></span>
+      <div><h2 id="showName"></h2><p id="showArtist"></p></div>
+    </div>
+    <p class="desc" id="showDesc"></p>
+    <div class="opts">
+      <button id="follow" type="button"></button>
+      <a id="showLink" target="_blank" rel="noopener">Apple Podcasts</a>
+    </div>
+    <h2 class="epsT">Épisodes</h2>
+    <p class="status" id="epStatus" role="status" hidden></p>
+    <ul id="eps"></ul>
+  </section>
 </main>
 
 <section class="player" aria-label="Lecteur">
+  <div class="seek" id="seek" hidden>
+    <span id="tNow">0:00</span>
+    <input id="bar" type="range" min="0" max="1" step="1" value="0" aria-label="Position dans l’épisode">
+    <span id="tEnd">0:00</span>
+    <button id="speed" type="button" aria-label="Vitesse de lecture">1×</button>
+  </div>
   <div class="txt" aria-live="polite"><b id="pName">Choisissez une radio</b><small id="pState">À l’arrêt</small></div>
   <button class="icon fav" id="pFav" type="button" aria-label="Favori"></button>
   <button class="icon" id="prev" type="button" aria-label="Favori précédent"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.500 12z"/></svg></button>
@@ -342,6 +397,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   /* ---------- Icônes ---------- */
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
   const STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>';
 
   const el = (tag, props = {}, ...kids) => {
@@ -392,6 +448,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   async function search(append = false) {
+    if (mode === 'podcasts') return searchPods();
     const mine = ++searchId;
     const name = $('q').value.trim().replace(/\s+/g, ' ');
     const words = plain(name).split(' ').filter(Boolean);
@@ -444,6 +501,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
 
   /* ---------- Lecture ---------- */
   let hls = null, retries = 0, retryTimer = 0, watchdog = 0, attempt = 0;
+  let epReady = false;                 // épisode chargé : la position peut être lue et enregistrée
 
   // hls.js n'est chargé que si le navigateur ne lit pas ce format lui-même.
   let hlsLib = null;
@@ -455,6 +513,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   });
 
   function release() {
+    savePos(); epReady = false;
     attempt++;                         // les réponses tardives de l'essai précédent sont ignorées
     clearTimeout(retryTimer); clearTimeout(watchdog);
     hls?.destroy(); hls = null;
@@ -493,6 +552,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
       }).catch(fail);
     } else {
       audio.src = url;
+      audio.defaultPlaybackRate = audio.playbackRate = isEp(station) ? speed : 1;
       started();
     }
   }
@@ -509,14 +569,88 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
     } else setState('error');
   }
 
-  function stop() { release(); setState('stopped'); }
-  const toggle = () => state === 'playing' || state === 'loading' ? stop() : play(current);
+  // Une radio s'arrête et repart en direct. Un épisode se met en pause et reprend au même endroit.
+  function stop() {
+    if (isEp(current) && epReady) { savePos(); clearTimeout(watchdog); clearTimeout(retryTimer); audio.pause(); } else release();
+    setState('stopped');
+  }
+  function toggle() {
+    if (state === 'playing' || state === 'loading') return stop();
+    if (!isEp(current) || !epReady) return play(current);
+    retries = 0;
+    setState('loading');
+    watchdog = setTimeout(failed, 15000);
+    audio.play().catch(() => failed());
+  }
+
+  /* Épisodes : position, saut, vitesse */
+  const isEp = s => !!s && s.kind === 'episode';
+  let pos = store.get('pos', {}), speed = store.get('speed', 1);
+  function savePos() {
+    if (!isEp(current) || !epReady) return;
+    delete pos[current.id];            // remis en fin de liste : le plus récent
+    pos[current.id] = Math.floor(audio.currentTime);
+    const ids = Object.keys(pos);
+    if (ids.length > 200) delete pos[ids[0]];
+    store.set('pos', pos);
+  }
+  function skip(sec) {
+    if (!epReady) return;
+    audio.currentTime = Math.max(0, Math.min(audio.duration - 1, audio.currentTime + sec));
+    drawSeek();
+  }
+  const clock = t => {
+    t = Math.max(0, Math.floor(t || 0));
+    const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = String(t % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  };
+  let dragging = false, savedAt = 0;
+  function drawSeek() {
+    if (!isEp(current)) return;
+    const total = epReady && isFinite(audio.duration) ? audio.duration : current.seconds || 0;
+    const now = dragging ? +$('bar').value : epReady ? audio.currentTime : pos[current.id] || 0;
+    $('bar').max = Math.max(1, Math.floor(total));
+    if (!dragging) $('bar').value = now;
+    $('bar').setAttribute('aria-valuetext', clock(now));
+    $('tNow').textContent = clock(now);
+    $('tEnd').textContent = clock(total);
+  }
+  audio.addEventListener('loadedmetadata', () => {
+    if (!isEp(current)) return;
+    const p = pos[current.id];
+    if (p && p < audio.duration - 5) audio.currentTime = p;
+    epReady = true;
+    drawSeek();
+  });
+  audio.addEventListener('timeupdate', () => {
+    drawSeek();
+    if (isEp(current) && Date.now() - savedAt > 5000) { savedAt = Date.now(); savePos(); }
+  });
+  $('bar').addEventListener('input', () => { dragging = true; drawSeek(); });
+  $('bar').addEventListener('change', () => {
+    dragging = false;
+    if (epReady) audio.currentTime = +$('bar').value;
+    drawSeek();
+  });
+  const drawSpeed = () => { $('speed').textContent = String(speed).replace('.', ',') + '×'; };
+  $('speed').onclick = () => {
+    const all = [1, 1.25, 1.5, 2];
+    speed = all[(all.indexOf(speed) + 1) % all.length];
+    audio.defaultPlaybackRate = audio.playbackRate = speed;
+    store.set('speed', speed);
+    drawSpeed();
+  };
+  drawSpeed();
+  addEventListener('pagehide', savePos);
 
   function step(dir) {
     if (!favs.length) return;
     const i = favs.findIndex(f => f.url === current?.url);
     play(favs[i < 0 ? 0 : (i + dir + favs.length) % favs.length]);
   }
+
+  const prev = () => isEp(current) ? skip(-15) : step(-1);
+  const next = () => isEp(current) ? skip(30) : step(1);
 
   audio.addEventListener('playing', () => { clearTimeout(watchdog); retries = 0; setState('playing'); });
   audio.addEventListener('waiting', () => {
@@ -525,43 +659,65 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   });
   audio.addEventListener('timeupdate', () => { if (state === 'playing') clearTimeout(watchdog); });
   audio.addEventListener('error', () => { if (audio.getAttribute('src') && !hls) failed(); });
-  audio.addEventListener('ended', failed);
+  audio.addEventListener('ended', () => {
+    if (!isEp(current)) return failed();
+    epReady = false;                   // terminé : la prochaine écoute repart du début
+    delete pos[current.id];
+    store.set('pos', pos);
+    release();
+    setState('stopped');
+  });
   // Pause imposée par le système (appel téléphonique, casque débranché).
   audio.addEventListener('pause', () => { if (state === 'playing' && !audio.ended) stop(); });
 
   function setState(next) {
     state = next;
-    drawPlayer(); drawBand(); markList();
+    drawPlayer(); drawBand(); markList(); markPods();
     const media = navigator.mediaSession;
     if (!media) return;
     if (current && window.MediaMetadata) {
       media.metadata = new MediaMetadata({
-        title: current.name, artist: 'Ondes', artwork: [{ src: current.logo || iconURL, sizes: '512x512' }],
+        title: current.name, artist: isEp(current) ? current.show.name : 'Ondes', artwork: [{ src: current.logo || iconURL, sizes: '512x512' }],
       });
     }
     media.playbackState = next === 'playing' || next === 'loading' ? 'playing' : 'paused';
   }
   if (navigator.mediaSession) {
-    const actions = { play: () => play(current), pause: stop, stop, previoustrack: () => step(-1), nexttrack: () => step(1) };
+    const actions = { play: () => play(current), pause: stop, stop, previoustrack: () => prev(), nexttrack: () => next(),
+      seekbackward: () => skip(-15), seekforward: () => skip(30), seekto: d => { if (epReady) audio.currentTime = d.seekTime; } };
     for (const [name, fn] of Object.entries(actions)) {
       try { navigator.mediaSession.setActionHandler(name, fn); } catch {}
     }
   }
 
   /* ---------- Affichage ---------- */
+  const ICON_PREV = $('prev').innerHTML, ICON_NEXT = $('next').innerHTML;
   const STATES = { stopped: 'À l’arrêt', loading: 'Connexion…', playing: 'En direct', error: 'Flux indisponible' };
 
   function drawPlayer() {
     $('pName').textContent = current?.name || 'Choisissez une radio';
-    $('pState').textContent = STATES[state];
+    const ep = isEp(current);
+    $('pState').textContent = ep && state === 'playing' ? current.show.name : ep && state === 'stopped' ? 'En pause' : ep && state === 'error' ? 'Épisode indisponible' : STATES[state];
+    $('seek').hidden = !ep;
+    document.body.classList.toggle('long', ep);
+    for (const [id, icon, label, text, epLabel] of [
+      ['prev', ICON_PREV, 'Favori précédent', '−15', 'Reculer de 15 secondes'],
+      ['next', ICON_NEXT, 'Favori suivant', '+30', 'Avancer de 30 secondes'],
+    ]) {
+      if (ep) $(id).textContent = text; else $(id).innerHTML = icon;
+      $(id).classList.toggle('skip', ep);
+      $(id).setAttribute('aria-label', ep ? epLabel : label);
+    }
+    drawSeek();
     const active = state === 'playing' || state === 'loading';
-    $('play').innerHTML = active ? STOP : PLAY;
-    $('play').setAttribute('aria-label', active ? 'Arrêter' : 'Écouter');
+    $('play').innerHTML = !active ? PLAY : isEp(current) ? PAUSE : STOP;
+    $('play').setAttribute('aria-label', !active ? 'Écouter' : isEp(current) ? 'Mettre en pause' : 'Arrêter');
     $('play').classList.toggle('busy', state === 'loading');
     $('play').disabled = !current;
     $('pFav').innerHTML = HEART;
     $('pFav').hidden = !current;
-    $('pFav').setAttribute('aria-pressed', isFav(current));
+    $('pFav').setAttribute('aria-pressed', ep ? follows(current.show) : isFav(current));
+    $('pFav').setAttribute('aria-label', ep ? 'Suivre ce podcast' : 'Favori');
   }
 
   function buildBand() {
@@ -650,6 +806,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   function chips(box, items, value, choose) {
     box.append(...items.map(([label, v]) => {
       const b = el('button', { type: 'button', textContent: label });
+      b.dataset.v = v;
       b.setAttribute('aria-pressed', v === value);
       b.onclick = () => {
         for (const x of box.children) x.setAttribute('aria-pressed', x === b);
@@ -659,7 +816,11 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
       return b;
     }));
   }
-  chips($('countries'), COUNTRIES.map(([v, t]) => [t, v]), country, v => { country = v; if (before === null) store.set('country', v); });
+  chips($('countries'), COUNTRIES.map(([v, t]) => [t, v]), country, v => {
+    if (mode === 'podcasts') { podCountry = v; store.set('podCountry', v); return; }
+    country = v;
+    if (before === null) store.set('country', v);
+  });
   chips($('genres'), GENRES, genre, v => { genre = v; });
 
   const press = (box, i) => [...box.children].forEach((x, n) => x.setAttribute('aria-pressed', n === i));
@@ -668,6 +829,11 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   function onQuery(delay) {
     const active = !!$('q').value.trim();
     clearTimeout(typing);
+    if (mode === 'podcasts') { // le pays, la catégorie et le thème restent des filtres
+      $('clear').hidden = !$('q').value;
+      typing = setTimeout(() => search(), delay && 600);
+      return;
+    }
     if (active && before === null) { before = country; country = ''; }
     if (!active && before !== null) { country = before; before = null; }
     press($('countries'), COUNTRIES.findIndex(c => c[0] === country));
@@ -677,14 +843,14 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   }
   $('q').addEventListener('input', () => onQuery($('q').value.trim() ? 400 : 0));
   $('q').addEventListener('focus', () => $('form').scrollIntoView({ block: 'start' }));
-  $('findBtn').onclick = () => $('q').focus();
+  $('findBtn').onclick = () => { if (opened) { closeShow(); } $('q').focus(); };
   $('clear').onclick = () => { $('q').value = ''; onQuery(0); $('q').focus(); };
   $('form').onsubmit = e => { e.preventDefault(); $('q').blur(); onQuery(0); };
   $('more').onclick = () => search(true);
   $('play').onclick = toggle;
-  $('prev').onclick = () => step(-1);
-  $('next').onclick = () => step(1);
-  $('pFav').onclick = () => current && toggleFav(current);
+  $('prev').onclick = prev;
+  $('next').onclick = next;
+  $('pFav').onclick = () => current && (isEp(current) ? toggleFollow(current.show) : toggleFav(current));
   $('sleepBtn').onclick = () => $('sleepDlg').showModal();
   $('addBtn').onclick = () => $('addDlg').showModal();
   $('addCancel').onclick = () => $('addDlg').close();
@@ -699,6 +865,225 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   };
   for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d) d.close(); };
 
+  /* ---------- Podcasts ---------- */
+  // Catégories et thèmes d'Apple Podcasts : [identifiant, nom, thèmes].
+  const CATS = [
+    [1489, 'Actualités', [[1526, 'Infos du jour'], [1527, 'Politique'], [1490, 'Économie'], [1528, 'Technologies'], [1529, 'Sport'], [1530, 'Analyses'], [1531, 'Divertissement']]],
+    [1324, 'Culture et société', [[1543, 'Documentaire'], [1443, 'Philosophie'], [1302, 'Journal intime'], [1544, 'Relations'], [1320, 'Voyages']]],
+    [1487, 'Histoire', []],
+    [1533, 'Sciences', [[1541, 'Sciences de la vie'], [1542, 'Physique'], [1538, 'Astronomie'], [1539, 'Chimie'], [1536, 'Mathématiques'], [1540, 'Sciences de la Terre'], [1537, 'Nature'], [1534, 'Sciences naturelles'], [1535, 'Sciences sociales']]],
+    [1512, 'Forme et santé', [[1518, 'Médecine'], [1517, 'Santé mentale'], [1515, 'Nutrition'], [1514, 'Fitness'], [1516, 'Sexualité'], [1513, 'Médecines douces']]],
+    [1304, 'Éducation', [[1498, 'Langues'], [1501, 'Cours'], [1499, 'Tutoriels'], [1500, 'Développement personnel']]],
+    [1318, 'Technologies', []],
+    [1321, 'Affaires', [[1493, 'Entrepreneuriat'], [1491, 'Gestion'], [1492, 'Marketing'], [1412, 'Investissement'], [1410, 'Carrière'], [1494, 'Associations']]],
+    [1301, 'Arts', [[1482, 'Livres'], [1405, 'Arts du spectacle'], [1406, 'Arts visuels'], [1402, 'Design'], [1306, 'Gastronomie'], [1459, 'Mode et beauté']]],
+    [1310, 'Musique', [[1524, 'Histoire de la musique'], [1523, 'Critiques'], [1525, 'Interviews']]],
+    [1309, 'Télé et cinéma', [[1563, 'Critiques de films'], [1564, 'Histoire du cinéma'], [1565, 'Interviews'], [1561, 'Critiques de séries'], [1562, 'Après l’épisode']]],
+    [1303, 'Humour', [[1496, 'Interviews'], [1495, 'Improvisation'], [1497, 'Stand-up']]],
+    [1488, 'Affaires criminelles', []],
+    [1483, 'Fiction', [[1484, 'Drame'], [1485, 'Science-fiction'], [1486, 'Comédie']]],
+    [1545, 'Sports', [[1546, 'Football'], [1552, 'Rugby'], [1551, 'Course à pied'], [1556, 'Tennis'], [1548, 'Basket'], [1558, 'Natation'], [1559, 'Plein air'], [1553, 'Golf'], [1547, 'Football américain'], [1549, 'Baseball'], [1550, 'Hockey'], [1554, 'Cricket'], [1557, 'Volley'], [1555, 'Catch'], [1560, 'Sports fantasy']]],
+    [1502, 'Loisirs', [[1509, 'Jeux vidéo'], [1507, 'Jeux'], [1510, 'Animation et manga'], [1508, 'Maison et jardin'], [1505, 'Passions'], [1506, 'Artisanat'], [1503, 'Automobile'], [1504, 'Aviation']]],
+    [1305, 'Enfants et famille', [[1520, 'Histoires'], [1519, 'Apprendre'], [1521, 'Parents'], [1522, 'Animaux']]],
+    [1314, 'Religion et spiritualité', [[1444, 'Spiritualité'], [1532, 'Religion'], [1439, 'Christianisme'], [1440, 'Islam'], [1441, 'Judaïsme'], [1438, 'Bouddhisme'], [1463, 'Hindouisme']]],
+    [1511, 'Gouvernement', []],
+  ];
+  const genreNames = new Map(CATS.flatMap(([id, name, subs]) => [[id, name], ...subs]));
+
+  // Apple n'autorise pas toujours la lecture directe depuis un autre site (CORS).
+  // Son API prévoit pour cela le paramètre « callback » : la réponse arrive alors comme un script.
+  let viaScript = false, callbacks = 0;
+  const memo = new Map();              // Apple limite à environ 20 appels par minute
+  const jsonp = url => new Promise((ok, ko) => {
+    const name = 'ondesPod' + ++callbacks;
+    const tag = el('script', { src: url + (url.includes('?') ? '&' : '?') + 'callback=' + name });
+    const end = (fn, value) => { clearTimeout(timer); tag.remove(); window[name] = () => {}; fn(value); };
+    const timer = setTimeout(() => end(ko, new Error('délai')), 12000);
+    window[name] = data => end(ok, data);
+    tag.onerror = () => end(ko, new Error('script'));
+    document.head.append(tag);
+  });
+  async function apple(url) {
+    const known = memo.get(url);
+    if (known && Date.now() - known.at < 600000) return known.data;
+    let data;
+    if (!viaScript) {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+      try {
+        const res = await fetch(url, { signal: ctl.signal });
+        if (!res.ok) throw new Error(res.status);
+        data = await res.json();
+      } catch {} finally { clearTimeout(timer); }
+    }
+    if (!data) { data = await jsonp(url); viaScript = true; }
+    memo.set(url, { at: Date.now(), data });
+    return data;
+  }
+
+  const https = url => String(url || '').replace(/^http:/, 'https:');
+  const fromChart = e => ({
+    id: String(e.id.attributes['im:id']),
+    name: e['im:name'].label,
+    artist: e['im:artist']?.label || '',
+    genre: genreNames.get(+e.category?.attributes['im:id']) || e.category?.attributes.label || '',
+    logo: https([].concat(e['im:image'] || []).pop()?.label),
+    desc: e.summary?.label || '',
+    link: https([].concat(e.link || [])[0]?.attributes.href),
+  });
+  const fromSearch = x => ({
+    id: String(x.collectionId),
+    name: x.collectionName || x.trackName,
+    artist: x.artistName || '',
+    genre: (x.genreIds || []).map(g => genreNames.get(+g)).find(Boolean) || x.primaryGenreName || '',
+    logo: https(x.artworkUrl100),
+    desc: '',
+    link: https(x.collectionViewUrl),
+  });
+
+  let mode = 'radios', podCountry = store.get('podCountry', country || 'FR'), cat = '', theme = '';
+  let shows = store.get('shows', []);  // podcasts suivis
+  const follows = s => shows.some(x => x.id === s.id);
+  function toggleFollow(s) {
+    shows = follows(s) ? shows.filter(x => x.id !== s.id) : [s, ...shows];
+    store.set('shows', shows);
+    drawPlayer(); markPods(); drawFollow();
+    if (cat === 'mine' && mode === 'podcasts') search();
+  }
+
+  async function searchPods() {
+    const mine = ++searchId;
+    const term = $('q').value.trim();
+    const genre = +(theme || (cat === 'mine' ? '' : cat)) || 0;
+    const place = COUNTRIES.find(c => c[0] === podCountry)[1];
+    $('more').hidden = true;
+    $('list').replaceChildren();
+    if (cat === 'mine' && !term) {
+      $('title').textContent = 'Mes podcasts';
+      say(shows.length ? '' : 'Aucun podcast suivi. Touchez un cœur pour en ajouter.');
+      drawPods(shows, false);
+      return;
+    }
+    $('title').textContent = term ? 'Résultats' : `Top ${place}` + (genre ? ' · ' + genreNames.get(genre) : '');
+    say(term ? 'Recherche…' : 'Chargement du classement…');
+    try {
+      let found;
+      if (term) {
+        const params = new URLSearchParams({ media: 'podcast', entity: 'podcast', term, country: podCountry, limit: genre ? 200 : 50 });
+        const data = await apple('https://itunes.apple.com/search?' + params);
+        found = data.results.filter(x => x.collectionId && (!genre || (x.genreIds || []).includes(String(genre)))).map(fromSearch);
+      } else {
+        const data = await apple(`https://itunes.apple.com/${podCountry.toLowerCase()}/rss/toppodcasts/limit=100${genre ? '/genre=' + genre : ''}/json`);
+        found = [].concat(data.feed.entry || []).map(fromChart);
+      }
+      if (mine !== searchId) return;
+      say(found.length ? '' : term ? 'Aucun podcast trouvé. Essayez un autre mot, pays ou thème.' : 'Pas de classement pour ce choix. Essayez un autre thème ou pays.');
+      drawPods(found, !term);
+    } catch {
+      if (mine === searchId) say('Apple Podcasts ne répond pas. Vérifiez la connexion, ou patientez une minute.');
+    }
+  }
+
+  function drawPods(found, ranked) {
+    $('list').replaceChildren(...found.map((s, i) => {
+      const heart = el('button', { className: 'icon fav', type: 'button', innerHTML: HEART, onclick: () => toggleFollow(s) });
+      heart.setAttribute('aria-label', 'Suivre : ' + s.name);
+      const row = el('button', { className: 'row', type: 'button', onclick: () => openShow(s) },
+        ...(ranked ? [el('span', { className: 'rank', textContent: i + 1 })] : []), logo(s),
+        el('span', { className: 'txt' }, el('b', { textContent: s.name }), el('small', { textContent: [s.artist, s.genre].filter(Boolean).join(' · ') })));
+      const li = el('li', {}, row, heart);
+      li.dataset.show = s.id;
+      return li;
+    }));
+    markPods();
+  }
+  function markPods() {
+    for (const li of document.querySelectorAll('li[data-show]')) li.querySelector('.fav').setAttribute('aria-pressed', shows.some(s => s.id === li.dataset.show));
+    for (const li of document.querySelectorAll('li[data-ep]')) li.classList.toggle('on', li.dataset.ep === current?.id);
+  }
+
+  /* Fiche d'un podcast et ses épisodes */
+  let opened = null, listScroll = 0;
+  function drawFollow() {
+    if (!opened) return;
+    $('follow').textContent = follows(opened) ? '♥ Suivi' : '♡ Suivre';
+    $('follow').setAttribute('aria-pressed', follows(opened));
+  }
+  async function openShow(s) {
+    listScroll = scrollY;
+    opened = s;
+    history.pushState({ show: s.id }, '');  // le bouton Retour du téléphone ferme la fiche
+    $('browse').hidden = true; $('show').hidden = false;
+    $('showLogo').replaceChildren(logo({ ...s, logo: s.logo.replace(/\/\d+x\d+bb/, '/300x300bb') }));
+    $('showName').textContent = s.name;
+    $('showArtist').textContent = [s.artist, s.genre].filter(Boolean).join(' · ');
+    $('showDesc').textContent = s.desc; $('showDesc').hidden = !s.desc;
+    $('showLink').href = s.link.startsWith('https://') ? s.link : 'https://podcasts.apple.com/';
+    $('eps').replaceChildren();
+    drawFollow();
+    scrollTo(0, 0);
+    const tell = text => { $('epStatus').textContent = text; $('epStatus').hidden = !text; };
+    tell('Chargement des épisodes…');
+    try {
+      const params = new URLSearchParams({ id: s.id, country: podCountry, media: 'podcast', entity: 'podcastEpisode', limit: 100 });
+      const data = await apple('https://itunes.apple.com/lookup?' + params);
+      if (opened !== s) return;
+      const eps = data.results.filter(x => x.episodeUrl && x.episodeContentType !== 'video')
+        .sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
+      tell(eps.length ? '' : 'Aucun épisode disponible ici. Essayez dans Apple Podcasts.');
+      $('eps').replaceChildren(...eps.map(x => {
+        const seconds = Math.round((x.trackTimeMillis || 0) / 1000);
+        const ep = { kind: 'episode', id: 'ep' + x.trackId, name: x.trackName, url: https(x.episodeUrl), logo: s.logo, seconds, hls: false, show: s };
+        const date = x.releaseDate ? new Date(x.releaseDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        const info = [date, seconds ? Math.max(1, Math.round(seconds / 60)) + ' min' : '', pos[ep.id] ? 'repris à ' + clock(pos[ep.id]) : ''].filter(Boolean).join(' · ');
+        const li = el('li', {}, el('button', { className: 'row', type: 'button', onclick: () => current?.id === ep.id && state !== 'error' ? toggle() : play(ep) },
+          el('span', { className: 'txt' }, el('b', { textContent: ep.name }), el('small', { textContent: info }))));
+        li.dataset.ep = ep.id;
+        return li;
+      }));
+      markPods();
+    } catch {
+      if (opened === s) tell('Épisodes injoignables. Vérifiez la connexion, ou patientez une minute.');
+    }
+  }
+  function closeShow() {
+    if (!opened) return;
+    opened = null;
+    $('show').hidden = true; $('browse').hidden = false;
+    scrollTo(0, listScroll);
+  }
+  addEventListener('popstate', closeShow);
+  $('back').onclick = () => history.back();
+  $('follow').onclick = () => toggleFollow(opened);
+
+  function drawThemes() {
+    const subs = CATS.find(c => c[0] === +cat)?.[2] || [];
+    $('themes').replaceChildren();
+    $('themes').hidden = !subs.length;
+    if (subs.length) chips($('themes'), [['Tous les thèmes', ''], ...subs.map(([id, name]) => [name, String(id)])], theme, v => { theme = v; });
+  }
+  chips($('cats'), [['Top général', ''], ['Mes podcasts', 'mine'], ...CATS.map(([id, name]) => [name, String(id)])], cat, v => { cat = v; theme = ''; drawThemes(); });
+  drawThemes();
+
+  function setMode(m) {
+    mode = m;
+    store.set('mode', m);
+    closeShow();
+    const pod = m === 'podcasts';
+    document.body.classList.toggle('pod', pod);
+    $('tabRadios').setAttribute('aria-pressed', !pod);
+    $('tabPods').setAttribute('aria-pressed', pod);
+    clearTimeout(typing);
+    $('q').value = ''; $('clear').hidden = true; $('genres').hidden = false;
+    if (before !== null) { country = before; before = null; }
+    const label = pod ? 'Chercher un podcast' : 'Chercher une station';
+    $('q').placeholder = label; $('q').setAttribute('aria-label', label);
+    press($('countries'), COUNTRIES.findIndex(c => c[0] === (pod ? podCountry : country)));
+    centred = null; drawBand();
+    search();
+  }
+  $('tabRadios').onclick = () => setMode('radios');
+  $('tabPods').onclick = () => setMode('podcasts');
+
   /* ---------- Appli installée : ouverture même sans réseau ---------- */
   const iconURL = new URL('icon-512.png', location.href).href;
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -706,7 +1091,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   }
 
   /* ---------- Démarrage ---------- */
-  buildBand(); drawPlayer(); search();
+  buildBand(); drawPlayer(); setMode(store.get('mode', 'radios') === 'podcasts' ? 'podcasts' : 'radios');
 }
 </script>
 </body>
