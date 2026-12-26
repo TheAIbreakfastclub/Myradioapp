@@ -1,4 +1,4 @@
-# Ondes
+# Myradioapp
 
 Web-app installable pour écouter la radio en direct et des podcasts, sur téléphone et tablette. Sans compte, sans clé d'API, sans publicité ajoutée.
 
@@ -24,7 +24,7 @@ Web-app installable pour écouter la radio en direct et des podcasts, sur télé
 
 ## Fonctionnalités et état
 
-« Testé » signifie couvert par `tests/test_ondes.py`, avec un annuaire et un son simulés.
+« Testé » signifie couvert par `tests/test_myradioapp.py`, avec un annuaire et un son simulés.
 
 | Fonction | Description | État |
 | :--- | :--- | :--- |
@@ -60,7 +60,7 @@ Pas de serveur, pas de compilation, pas de dépendance à installer.
 ├── sw.js                   # Ouverture hors ligne et mises à jour
 ├── manifest.webmanifest    # Nom, icône et affichage plein écran
 ├── icon-192.png, icon-512.png
-├── tests/test_ondes.py     # Tests dans un vrai navigateur
+├── tests/test_myradioapp.py     # Tests dans un vrai navigateur
 ├── docs/                   # Architecture et cadre juridique
 └── .github/workflows/      # Tests lancés à chaque envoi
 ```
@@ -77,12 +77,12 @@ Détails : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | [hls.js 1.5.13](https://github.com/video-dev/hls.js) | Flux HLS, chargé seulement si nécessaire | Apache 2.0 |
 | [Playwright](https://playwright.dev/) | Tests uniquement | Apache 2.0 |
 
-Les noms, logos, pochettes, programmes et podcasts appartiennent à leurs éditeurs. Ondes sert à les écouter, pas à les réutiliser. Voir [docs/LEGAL.md](docs/LEGAL.md).
+Les noms, logos, pochettes, programmes et podcasts appartiennent à leurs éditeurs. Myradioapp sert à les écouter, pas à les réutiliser. Voir [docs/LEGAL.md](docs/LEGAL.md).
 
 ## Données personnelles
 
 - Favoris, podcasts suivis, positions de lecture et réglages restent dans le navigateur de l'appareil.
-- Ondes n'a ni compte, ni cookie, ni mesure d'audience.
+- Myradioapp n'a ni compte, ni cookie, ni mesure d'audience.
 - Des services tiers reçoivent des requêtes : annuaire, Apple, radios, hébergeurs. Le détail est dans [docs/LEGAL.md](docs/LEGAL.md).
 
 ## Développement local
@@ -100,7 +100,7 @@ Tests :
 ```bash
 pip install -r tests/requirements.txt
 playwright install chromium
-python tests/test_ondes.py
+python tests/test_myradioapp.py
 ```
 
 ## Déploiement
@@ -111,7 +111,7 @@ GitHub Pages publie la branche `main`, dossier racine. Tout envoi sur `main` met
 
 - Les adresses des flux changent sans préavis. Elles ont été relevées le 26 décembre 2026.
 - Les publicités des radios commerciales font partie du flux et ne sont pas retirées.
-- Apple limite sa recherche à environ 20 appels par minute. Ondes garde les réponses dix minutes.
+- Apple limite sa recherche à environ 20 appels par minute. Myradioapp garde les réponses dix minutes.
 - Les podcasts réservés aux abonnés et certains flux privés n'apparaissent pas.
 - Les épisodes ne se téléchargent pas : l'écoute exige une connexion.
 - Certaines radios limitent l'écoute à leur pays.

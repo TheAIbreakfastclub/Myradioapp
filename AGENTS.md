@@ -4,7 +4,7 @@ Lire d'abord [README.md](README.md) et [docs/ARCHITECTURE.md](docs/ARCHITECTURE.
 
 - Application en français, un seul fichier : `index.html`.
 - `main` est publiée automatiquement. Demander l'accord avant d'y envoyer.
-- Lancer `python tests/test_ondes.py` avant tout envoi.
+- Lancer `python tests/test_myradioapp.py` avant tout envoi.
 - Ne pas inventer d'adresse de flux : la vérifier dans l'annuaire Radio Browser.
 - Ne pas renommer les clés `ondes.*` du stockage local.
 - Ne pas ajouter de traqueur, de clé d'API ni de dépendance sans demande.

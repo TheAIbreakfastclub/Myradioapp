@@ -1,8 +1,8 @@
-"""Tests d'Ondes dans un vrai navigateur, sans réseau : annuaire et son sont simulés.
+"""Tests de Myradioapp dans un vrai navigateur, sans réseau : annuaire et son sont simulés.
 
-    python tests/test_ondes.py
+    python tests/test_myradioapp.py
 
-ONDES_CHROME : chemin d'un Chrome déjà installé (facultatif).
+APP_CHROME : chemin d'un Chrome déjà installé (facultatif).
 """
 import io
 import json
@@ -191,7 +191,7 @@ def check_timer(page, net):
     expect(page.locator('#pState')).to_have_text('En direct')
     page.click('#sleepBtn')
     page.locator('#sleepOpts button', has_text='15 min').click()
-    expect(page.locator('#sleepBtn')).to_have_text('Arrêt dans 15 min')
+    expect(page.locator('#sleepBtn')).to_have_text('Arrêt 15 min')
     page.clock.fast_forward('15:10')
     expect(page.locator('#pState')).to_have_text('À l’arrêt')
 
@@ -259,7 +259,7 @@ def main():
     check_files()
     print('ok  fichiers')
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get('ONDES_CHROME'), args=['--no-sandbox'])
+        browser = p.chromium.launch(executable_path=os.environ.get('APP_CHROME'), args=['--no-sandbox'])
         for check in (check_lists, check_search, check_player, check_backup, check_failure, check_favourites, check_timer,
                       check_podcasts, check_episodes, check_apple_without_cors):
             context = browser.new_context(viewport={'width': 360, 'height': 740}, locale='fr-FR')

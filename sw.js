@@ -1,12 +1,12 @@
 // Garde l'interface disponible sans réseau. Les flux radio et l'annuaire ne passent pas ici.
-const CACHE = 'ondes-2';
+const CACHE = 'ondes-3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  // Ne supprime que les anciens caches d'Ondes : l'adresse est partagée avec vos autres sites.
+  // Ne supprime que les anciens caches de Myradioapp : l'adresse est partagée avec vos autres sites.
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith('ondes-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));

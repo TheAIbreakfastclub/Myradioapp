@@ -5,8 +5,8 @@ Document d'information. Il ne remplace pas l'avis d'un juriste.
 ## Contenus des radios
 
 - Les programmes, la musique, les noms et les logos restent la propriété de leurs éditeurs.
-- Ondes ouvre le flux public de chaque radio. Elle ne l'enregistre pas et ne le rediffuse pas.
-- Ondes n'est affiliée à aucune radio.
+- Myradioapp ouvre le flux public de chaque radio. Elle ne l'enregistre pas et ne le rediffuse pas.
+- Myradioapp n'est affiliée à aucune radio.
 - Les conditions d'utilisation de chaque radio n'ont pas été vérifiées une par une. Le faire avant toute diffusion large ou commerciale.
 
 Demande de retrait d'une station : ouvrir un [ticket](https://github.com/TheAIbreakfastclub/Myradioapp/issues).
@@ -14,7 +14,7 @@ Demande de retrait d'une station : ouvrir un [ticket](https://github.com/TheAIbr
 ## Podcasts
 
 - L'écoute est gratuite et se fait depuis le serveur choisi par chaque éditeur. Rien n'est copié ni rediffusé.
-- Les épisodes, pochettes et résumés restent protégés : Ondes ne donne aucun droit de réutilisation.
+- Les épisodes, pochettes et résumés restent protégés : Myradioapp ne donne aucun droit de réutilisation.
 - Les classements et la recherche viennent d'Apple. Chaque fiche renvoie vers Apple Podcasts.
 - Les [conditions d'Apple](https://performance-partners.apple.com/resources/documentation/itunes-store-web-service-search-api/) limitent l'usage des contenus promotionnels, dont les pochettes d'albums. Elles ne citent pas les podcasts. À vérifier avant toute diffusion large ou commerciale.
 

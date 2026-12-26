@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Ondes</title>
+<title>Myradioapp</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Écouter la radio en direct et des podcasts.">
 <meta name="referrer" content="no-referrer">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ondes">
+<meta name="apple-mobile-web-app-title" content="Myradioapp">
 <meta name="theme-color" content="#d62b3f">
 <style>
 /* ---------- Couleurs et bases ---------- */
@@ -45,6 +45,7 @@ main, .top > * { max-width: 1000px; margin-inline: auto; }
 .bar { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
 .bar h1 { font-size: 26px; line-height: 1; margin: 0; letter-spacing: -.02em; }
 .acts { display: flex; gap: 8px; }
+@media (max-width: 479px) { .bar h1 { font-size: 23px; } #findBtn span { display: none; } }
 .bar button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: #0003; color: #fff; }
 .bar svg, .find svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .dial { position: relative; margin-top: 14px; background: #fff; color: #26080e; height: 148px; overflow: hidden; }
@@ -177,9 +178,9 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
 
 <header class="top">
   <div class="bar">
-    <h1>Ondes</h1>
+    <h1>Myradioapp</h1>
     <div class="acts">
-      <button id="findBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Chercher</button>
+      <button id="findBtn" type="button" aria-label="Chercher"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span>Chercher</span></button>
       <button id="sleepBtn" type="button">Minuterie</button>
     </div>
   </div>
@@ -677,7 +678,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
     if (!media) return;
     if (current && window.MediaMetadata) {
       media.metadata = new MediaMetadata({
-        title: current.name, artist: isEp(current) ? current.show.name : 'Ondes', artwork: [{ src: current.logo || iconURL, sizes: '512x512' }],
+        title: current.name, artist: isEp(current) ? current.show.name : 'Myradioapp', artwork: [{ src: current.logo || iconURL, sizes: '512x512' }],
       });
     }
     media.playbackState = next === 'playing' || next === 'loading' ? 'playing' : 'paused';
@@ -795,7 +796,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   const setSleep = min => { sleepAt = min ? Date.now() + min * 60000 : 0; $('sleepDlg').close(); tick(); };
   function tick() {
     if (sleepAt && Date.now() >= sleepAt) { sleepAt = 0; stop(); }
-    $('sleepBtn').textContent = sleepAt ? `Arrêt dans ${Math.ceil((sleepAt - Date.now()) / 60000)} min` : 'Minuterie';
+    $('sleepBtn').textContent = sleepAt ? `Arrêt ${Math.ceil((sleepAt - Date.now()) / 60000)} min` : 'Minuterie';
   }
   setInterval(tick, 5000);
   audio.addEventListener('timeupdate', () => { if (sleepAt && Date.now() >= sleepAt) tick(); }); // écran verrouillé

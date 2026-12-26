@@ -11,7 +11,7 @@ Navigateur
  └── sw.js           copie de l'interface pour l'ouverture hors ligne
 ```
 
-Aucun flux audio ne passe par un serveur d'Ondes : il n'y en a pas.
+Aucun flux audio ne passe par un serveur de Myradioapp : il n'y en a pas.
 
 ## Les blocs d'`index.html`
 
@@ -72,4 +72,4 @@ Un épisode est une station avec `kind: 'episode'`. Il se met en pause au lieu d
 | `ondes.pos` | Position dans les 200 derniers épisodes |
 | `ondes.speed` | Vitesse de lecture |
 
-Conserver ces noms : les changer effacerait les favoris des utilisateurs.
+Le préfixe `ondes` vient du premier nom de l'application. Conserver ces noms : les changer effacerait les favoris des utilisateurs.

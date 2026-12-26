@@ -1,4 +1,4 @@
-# Secrets : Ondes n'en utilise aucun, ne jamais en ajouter
+# Secrets : Myradioapp n'en utilise aucun, ne jamais en ajouter
 .env
 .env.*
 !.env.example

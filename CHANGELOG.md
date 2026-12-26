@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.2.1 — 26 décembre 2026
+
+### Modifié
+- L'application s'appelle désormais Myradioapp. Favoris et réglages sont conservés.
+
 ## 1.2.0 — 26 décembre 2026
 
 ### Ajouté

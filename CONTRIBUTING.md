@@ -24,7 +24,7 @@ Dans `index.html`, objet `MAIN` :
 ## Avant d'envoyer
 
 ```bash
-python tests/test_ondes.py
+python tests/test_myradioapp.py
 ```
 
 Tout envoi sur `main` est publié. Pour un changement important, passer par une branche.
