@@ -373,13 +373,17 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
     throw error;
   };
 
+  // Nom français du pays d'après son code ; nom de l'annuaire à défaut.
+  const regions = window.Intl && Intl.DisplayNames ? new Intl.DisplayNames(['fr'], { type: 'region' }) : null;
+  const countryName = r => { try { return regions.of(r.countrycode) || r.country; } catch { return r.country; } };
+
   const toStation = r => ({
     id: r.stationuuid,
     uuid: r.stationuuid,
     name: r.name.trim() || 'Radio sans nom',
     url: r.url_resolved || r.url,
     logo: /^https:/.test(r.favicon) ? r.favicon : '',
-    info: [r.country, (r.tags || '').split(',').filter(Boolean).slice(0, 2).join(', '), r.bitrate ? r.bitrate + ' kb/s' : '']
+    info: [countryName(r), (r.tags || '').split(',').filter(Boolean).slice(0, 2).join(', '), r.bitrate ? r.bitrate + ' kb/s' : '']
       .filter(Boolean).join(' · '),
     hls: r.hls === 1,
   });
