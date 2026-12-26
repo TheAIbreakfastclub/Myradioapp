@@ -19,4 +19,4 @@ jobs:
           python-version: '3.12'
       - run: pip install -r tests/requirements.txt
       - run: playwright install --with-deps chromium
-      - run: python tests/test_ondes.py
+      - run: python tests/test_myradioapp.py
