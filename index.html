@@ -1092,7 +1092,7 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
   }
 
   /* ---------- Démarrage ---------- */
-  buildBand(); drawPlayer(); setMode(store.get('mode', 'radios') === 'podcasts' ? 'podcasts' : 'radios');
+  buildBand(); drawPlayer(); setMode((location.hash.slice(1) || store.get('mode', 'radios')) === 'podcasts' ? 'podcasts' : 'radios');
 }
 </script>
 </body>

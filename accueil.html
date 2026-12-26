@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Myradioapp, le poste à galène</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Suivez l’onde, trouvez le point sensible du cristal, écoutez la radio ou des podcasts.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1215">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face { font-family: Federo; src: url(fonts/federo.woff2) format("woff2"); font-display: swap; }
+:root { color-scheme: dark; --night: #0f1215; --lead: #9aa3aa; --pale: #e4e8ea; --copper: #d08050; --red: #e23a4e; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--night); color: var(--pale); font: 20px/1.4 Federo, Georgia, serif; overflow-x: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--copper); outline-offset: 4px; }
+
+/* ---------- Descente de l'onde : --p va de 0 à 1 ---------- */
+.fall { height: 340vh; position: relative; --p: 0; }
+.view { position: sticky; top: 0; height: 100vh; overflow: hidden; background: linear-gradient(#0a0d14, #1b2730 75%, #2b3a42); }
+.view svg { position: absolute; left: 50%; top: 0; will-change: transform; overflow: visible; }
+.sky   { height: 130vh; transform: translate3d(-50%, calc(var(--p) * -25vh), 0); }
+.mast  { height: 100vh; transform: translate3d(-50%, calc(var(--p) * -85vh), 0); }
+.roofs { height: 110vh; transform: translate3d(-50%, calc(62vh - var(--p) * 130vh), 0); }
+.house { height: 165vh; transform: translate3d(-50%, calc(104vh - var(--p) * 169vh), 0); }
+.wave { fill: none; stroke: var(--red); stroke-width: 1.6; opacity: 0; animation: go 4s linear infinite; transform-origin: 0 130px; }
+@keyframes go { from { transform: scale(.1); opacity: .9; } to { transform: scale(3.4); opacity: 0; } }
+.pulse { stroke-dasharray: 14 300; animation: run 2.2s linear infinite; }
+@keyframes run { from { stroke-dashoffset: 314; } to { stroke-dashoffset: 0; } }
+.direct { position: absolute; z-index: 1; top: calc(8px + env(safe-area-inset-top)); left: 24px; display: flex; gap: 24px; }
+.direct a { min-height: 44px; display: flex; align-items: center; text-underline-offset: 5px; }
+h1 { position: absolute; left: 24px; bottom: 21vh; font-size: clamp(44px, 12vw, 120px); font-weight: 400; line-height: 1; opacity: calc(1 - var(--p) * 5); }
+.say { position: absolute; left: 24px; right: 24px; bottom: 11vh; max-width: 24em; }
+.say.a { opacity: calc(1 - var(--p) * 5); }
+.say.b { right: 92px; max-width: 13em; bottom: auto; top: 13vh; font-size: clamp(24px, 5vw, 40px); line-height: 1.2; opacity: calc((var(--p) - .78) * 6); }
+
+/* ---------- Cristal ---------- */
+.set { min-height: 100vh; padding: 9vh 24px calc(28px + env(safe-area-inset-bottom)); display: grid; justify-items: center; align-content: space-between; gap: 14px; background: #0f1215; }
+.set h2 { font-size: clamp(28px, 6vw, 52px); font-weight: 400; line-height: 1.1; text-align: center; }
+#stage { width: min(88vw, 56vh); aspect-ratio: 1; touch-action: none; cursor: none; overflow: visible; }
+#needle { fill: none; stroke: var(--copper); stroke-width: 2.6; stroke-linejoin: round; }
+.hot { fill: var(--red); opacity: 0; transition: opacity .25s; }
+.hot.on { opacity: .9; }
+.glint { fill: #fff; animation: glint 3.4s infinite; }
+@keyframes glint { 0%, 82%, 100% { opacity: 0; } 90% { opacity: .9; } }
+#trace { width: min(88vw, 560px); height: 44px; }
+#trace path { fill: none; stroke: var(--lead); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#found { min-height: 74px; text-align: center; }
+#found a { font-size: clamp(38px, 9vw, 64px); line-height: 1; color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+#found p { margin-top: 10px; color: var(--lead); }
+footer { width: 100%; max-width: 720px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; border-top: 1px solid #39424a; padding-top: 10px; }
+footer a, footer button { min-height: 44px; display: inline-flex; align-items: center; font: inherit; color: var(--pale); background: none; border: 0; padding: 0; cursor: pointer; text-underline-offset: 5px; }
+@media (prefers-reduced-motion: reduce) { .wave, .pulse, .glint { animation: none; } .fall { height: 200vh; } }
+</style>
+</head>
+<body>
+
+<div class="fall" id="fall">
+  <div class="view">
+    <svg class="sky" viewBox="-1000 0 2000 700" id="sky" aria-hidden="true"></svg>
+    <svg class="mast" viewBox="-1000 0 2000 700" aria-hidden="true">
+      <g transform="translate(62 0)">
+        <circle class="wave" cy="130" r="60"/><circle class="wave" cy="130" r="60" style="animation-delay:-1.3s"/><circle class="wave" cy="130" r="60" style="animation-delay:-2.6s"/>
+        <path d="M0 130 L-66 950 M0 130 L66 950 M-34 550 L46 700 L-58 850 M34 550 L-46 700 L58 850 M-46 700H46 M-6 200H6 M-11 270H11 M-17 340H17 M-23 410H23 M-28 480H28 M-34 550H34 M-6 200 L11 270 L-17 340 L23 410 L-28 480 L34 550 M6 200 L-11 270 L17 340 L-23 410 L28 480 L-34 550" fill="none" stroke="#5b6972" stroke-width="2.4"/>
+        <circle cy="126" r="5" fill="#e23a4e"/>
+      </g>
+    </svg>
+    <svg class="roofs" viewBox="-1000 0 2000 700" id="roofs" aria-hidden="true"></svg>
+    <svg class="house" viewBox="-1000 0 2000 660" aria-hidden="true">
+      <!-- toit et grenier en coupe -->
+      <path d="M-1000 190 L-560 80 L-330 175 L0 70 L330 175 L600 90 L1000 190 V660 H-1000Z" fill="#0f1215"/>
+      <path d="M-230 660 V215 L0 122 L230 215 V660Z" fill="#241c1a"/>
+      <path d="M-230 215 L0 122 L230 215 M-150 660V184 M150 660V184" fill="none" stroke="#0f1215" stroke-width="9"/>
+      <path d="M-90 104V20 M86 104V8 M-90 24 L86 12" stroke="#5b6972" stroke-width="3" fill="none"/>
+      <!-- fil d'antenne -->
+      <path id="wire" d="M58 14 C52 90 70 150 62 260 S74 430 58 545" fill="none" stroke="#d08050" stroke-width="2.4"/>
+      <path class="pulse" d="M58 14 C52 90 70 150 62 260 S74 430 58 545" fill="none" stroke="#fff" stroke-width="3"/>
+      <!-- lampe, auditrice, table -->
+      <circle cx="-62" cy="452" r="120" fill="#d08050" opacity=".13"/><circle cx="-62" cy="452" r="62" fill="#d08050" opacity=".16"/>
+      <path d="M-62 560V466 M-84 466 L-73 440H-51 L-40 466Z" stroke="#0b0d0f" stroke-width="4" fill="#e2a070"/>
+      <path d="M-34 660 C-34 560 -20 528 6 524 C34 528 50 560 50 660Z" fill="#0b0d0f"/>
+      <path d="M-3 500 h18 v32 h-18z" fill="#0b0d0f"/><ellipse cx="6" cy="488" rx="21" ry="26" fill="#0b0d0f"/>
+      <path d="M-17 490 C-20 446 32 446 29 490" fill="none" stroke="#9aa3aa" stroke-width="4"/>
+      <rect x="-23" y="482" width="9" height="20" rx="4" fill="#9aa3aa"/><rect x="26" y="482" width="9" height="20" rx="4" fill="#9aa3aa"/>
+      <path d="M31 502 C42 530 40 545 46 556" fill="none" stroke="#9aa3aa" stroke-width="2"/>
+      <rect x="-1000" y="576" width="2000" height="84" fill="#0f1215"/><rect x="-230" y="570" width="460" height="9" fill="#4a322a"/>
+      <!-- le poste -->
+      <rect x="34" y="560" width="62" height="10" fill="#7a4a35"/><rect x="42" y="540" width="28" height="20" fill="#d08050"/>
+      <path d="M46 540v20M50 540v20M54 540v20M58 540v20M62 540v20M66 540v20" stroke="#7a4a35" stroke-width="1.5"/>
+      <path d="M78 560v-8h10v8z" fill="#9aa3aa"/><path d="M83 551 L90 538 V530" stroke="#e23a4e" stroke-width="2" fill="none"/>
+    </svg>
+    <nav class="direct" aria-label="Accès direct"><a href="./#radios">Radios</a><a href="./#podcasts">Podcasts</a></nav>
+    <h1>Myradioapp</h1>
+    <p class="say a">Ce soir, quelque part, quelqu’un parle.</p>
+    <p class="say b">Le poste à galène n’avait pas de pile. L’onde suffisait.</p>
+  </div>
+</div>
+
+<main class="set">
+  <h2 id="ask">Cherchez le point sensible.</h2>
+  <svg id="stage" viewBox="0 0 400 400" role="img" tabindex="0" aria-label="Cristal de galène. Déplacez l’aiguille avec le doigt ou les flèches du clavier. Les liens Radios et Podcasts sont en bas de page.">
+    <g id="crystal"></g>
+    <path id="needle"/><circle id="tip" r="3.4" fill="#fff"/>
+  </svg>
+  <div id="found" aria-live="polite"></div>
+  <svg id="trace" viewBox="0 0 560 44" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+  <footer>
+    <a href="./#radios">Radios</a>
+    <a href="./#podcasts">Podcasts</a>
+    <button id="sound" type="button" aria-pressed="false">Entendre le souffle</button>
+  </footer>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;   // même ciel à chaque visite
+
+  /* Ciel et toits */
+  $('sky').innerHTML = Array.from({ length: 170 }, () =>
+    `<circle cx="${(rnd() * 2000 - 1000).toFixed()}" cy="${(rnd() * 560).toFixed()}" r="${(rnd() * 1.5 + .4).toFixed(1)}" fill="#e4e8ea" opacity="${(rnd() * .7 + .2).toFixed(2)}"/>`).join('');
+  let x = -1000, d = 'M-1000 700', windows = '';
+  while (x < 1000) {
+    const w = 60 + rnd() * 70, h = 90 + rnd() * 110;
+    d += ` L${x} ${h + 40} L${x + w / 2} ${h} L${x + w} ${h + 40}`;
+    if (rnd() > .45) windows += `<rect x="${x + w * .4}" y="${h + 62}" width="9" height="13" fill="#d08050" opacity="${(.4 + rnd() * .6).toFixed(2)}"/>`;
+    if (rnd() > .5) d += ` V${h + 6} h-12 V${h + 40}`;
+    x += w;
+  }
+  $('roofs').innerHTML = `<path d="${d} V700Z" fill="#161d23"/>${windows}`;
+
+  /* Parallaxe */
+  const fall = $('fall');
+  let due = false;
+  const move = () => {
+    due = false;
+    const p = Math.min(1, Math.max(0, scrollY / (fall.offsetHeight - innerHeight)));
+    fall.style.setProperty('--p', p.toFixed(4));
+  };
+  addEventListener('scroll', () => { if (!due) { due = true; requestAnimationFrame(move); } }, { passive: true });
+  addEventListener('resize', move);
+  move();
+
+  /* Cristal : la galène pousse en cubes */
+  const cube = (cx, cy, s, t) => {
+    const a = s * .87, b = s / 2, P = (...n) => n.map(v => v.toFixed(1)).join(' ');
+    return `<path d="M${P(cx, cy - s)} L${P(cx + a, cy - b)} L${P(cx, cy)} L${P(cx - a, cy - b)}Z" fill="hsl(205 8% ${72 + t}%)"/>
+      <path d="M${P(cx - a, cy - b)} L${P(cx, cy)} V${(cy + s).toFixed(1)} L${P(cx - a, cy + b)}Z" fill="hsl(207 9% ${40 + t}%)"/>
+      <path d="M${P(cx + a, cy - b)} L${P(cx, cy)} V${(cy + s).toFixed(1)} L${P(cx + a, cy + b)}Z" fill="hsl(210 11% ${22 + t}%)"/>
+      <path d="M${P(cx - a * .7, cy - b * .3)} v${(s * .9).toFixed(1)} M${P(cx - a * .35, cy + b * .1)} v${(s * .8).toFixed(1)} M${P(cx + a * .55, cy - b * .1)} v${(s * .85).toFixed(1)} M${P(cx - a * .5, cy - b * 1.3)} l${P(a, b)}" stroke="#fff" stroke-opacity=".13" fill="none"/>`;
+  };
+  const POINTS = [
+    { x: 122, y: 168, name: 'Radio', href: './#radios', text: 'Le direct, de Toulouse à Sydney.' },
+    { x: 288, y: 262, name: 'Podcasts', href: './#podcasts', text: 'Les classements de vingt pays.' },
+  ];
+  $('crystal').innerHTML = [[200, 150, 74, 2], [122, 206, 76, 6], [282, 196, 70, -2], [70, 268, 44, -4], [200, 262, 92, 4], [318, 286, 56, 3], [138, 322, 48, -1], [262, 340, 40, 5]]
+    .map(c => cube(...c)).join('') + POINTS.map((p, i) =>
+    `<circle class="hot" cx="${p.x}" cy="${p.y}" r="11"/><circle class="glint" cx="${p.x}" cy="${p.y}" r="2.6" style="animation-delay:${i * 1.5}s"/>`).join('');
+  const hots = document.querySelectorAll('.hot');
+
+  let tx = 214, ty = 92, force = 0, caught = -1;
+  function aim(nx, ny) {
+    tx = Math.min(385, Math.max(15, nx)); ty = Math.min(385, Math.max(15, ny));
+    // L'aiguille : une pointe, un ressort, un bras.
+    const ax = tx + 22, ay = ty - 34, bx = 420, by = -30, len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+    let path = `M${tx} ${ty} L${ax} ${ay}`;
+    for (let i = 1; i <= 90; i++) {
+      const t = i / 90 * len * .55, w = Math.sin(i * .8) * 8;
+      path += ` L${(ax + ux * t - uy * w).toFixed(1)} ${(ay + uy * t + ux * w).toFixed(1)}`;
+    }
+    $('needle').setAttribute('d', path + ` L${bx} ${by}`);
+    $('tip').setAttribute('cx', tx); $('tip').setAttribute('cy', ty);
+    const near = POINTS.map(p => Math.hypot(p.x - tx, p.y - ty));
+    force = Math.max(...near.map(v => Math.exp(-((v / 55) ** 2))));
+    const hit = near.findIndex(v => v < 22);
+    hots.forEach((h, i) => h.classList.toggle('on', i === hit));
+    if (hit >= 0 && hit !== caught) {
+      caught = hit;
+      const p = POINTS[hit], a = Object.assign(document.createElement('a'), { href: p.href, textContent: p.name });
+      $('found').replaceChildren(a, Object.assign(document.createElement('p'), { textContent: p.text }));
+      $('ask').textContent = 'Vous captez.';
+      if (navigator.vibrate) navigator.vibrate(18);
+    }
+    tune();
+    if (calm) draw();
+  }
+  const stage = $('stage');
+  const follow = e => {
+    const r = stage.getBoundingClientRect(), k = 400 / r.width, up = e.pointerType === 'touch' ? 46 : 0;  // la pointe reste visible au-dessus du doigt
+    aim((e.clientX - r.left) * k, (e.clientY - r.top) * k - up);
+  };
+  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); follow(e); });
+  stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) follow(e); });
+  stage.addEventListener('keydown', e => {
+    const s = { ArrowLeft: [-9, 0], ArrowRight: [9, 0], ArrowUp: [0, -9], ArrowDown: [0, 9] }[e.key];
+    if (s) { e.preventDefault(); aim(tx + s[0], ty + s[1]); }
+  });
+
+  /* Tracé : du souffle à l'onde claire */
+  const line = document.querySelector('#trace path');
+  function draw(t = 0) {
+    let path = '';
+    for (let i = 0; i <= 140; i++) {
+      const y = 22 + (1 - force) * (Math.random() - .5) * 26 + force * Math.sin(i * .22 - t / 160) * 17;
+      path += (i ? 'L' : 'M') + i * 4 + ' ' + y.toFixed(1);
+    }
+    line.setAttribute('d', path);
+  }
+  let seen = false, last = 0;
+  const loop = t => { if (!seen) return; if (t - last > 40) { last = t; draw(t); } requestAnimationFrame(loop); };
+  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting && !calm; if (seen && !was) requestAnimationFrame(loop); }).observe($('trace'));
+
+  /* Son : fabriqué sur place, coupé au départ */
+  let audio = null, hiss, tone;
+  function tune() {
+    if (!audio) return;
+    hiss.gain.setTargetAtTime(.05 * (1 - force), audio.currentTime, .05);
+    tone.gain.setTargetAtTime(.05 * force ** 3, audio.currentTime, .08);
+  }
+  $('sound').onclick = () => {
+    if (audio) { audio.close(); audio = null; } else {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate), data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = Object.assign(audio.createBufferSource(), { buffer: buf, loop: true });
+      const band = Object.assign(audio.createBiquadFilter(), { type: 'bandpass' });
+      band.frequency.value = 1900; band.Q.value = .6;
+      hiss = audio.createGain(); tone = audio.createGain(); hiss.gain.value = tone.gain.value = 0;
+      src.connect(band).connect(hiss).connect(audio.destination); src.start();
+      for (const f of [392, 494, 587]) { const o = audio.createOscillator(); o.frequency.value = f; o.connect(tone); o.start(); }
+      tone.connect(audio.destination);
+      tune();
+    }
+    $('sound').setAttribute('aria-pressed', !!audio);
+    $('sound').textContent = audio ? 'Couper le souffle' : 'Entendre le souffle';
+  };
+  addEventListener('pagehide', () => { if (audio) audio.suspend(); });
+
+  aim(tx, ty); draw();
+}
+</script>
+</body>
+</html>

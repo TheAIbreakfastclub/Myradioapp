@@ -2,7 +2,7 @@
 
 Web-app installable pour écouter la radio en direct et des podcasts, sur téléphone et tablette. Sans compte, sans clé d'API, sans publicité ajoutée.
 
-**[Ouvrir l'application](https://theaibreakfastclub.github.io/Myradioapp/)**
+**[Ouvrir l'application](https://theaibreakfastclub.github.io/Myradioapp/)** · [Page d'accueil](https://theaibreakfastclub.github.io/Myradioapp/accueil.html)
 
 [![Tests](https://github.com/TheAIbreakfastclub/Myradioapp/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAIbreakfastclub/Myradioapp/actions/workflows/ci.yml)
 
@@ -57,6 +57,8 @@ Pas de serveur, pas de compilation, pas de dépendance à installer.
 ```text
 /
 ├── index.html              # Toute l'application : styles, interface, stations, lecteur
+├── accueil.html           # Page d'accueil : le poste à galène
+├── fonts/                  # Police Federo, licence OFL
 ├── sw.js                   # Ouverture hors ligne et mises à jour
 ├── manifest.webmanifest    # Nom, icône et affichage plein écran
 ├── icon-192.png, icon-512.png
@@ -75,6 +77,7 @@ Détails : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | [Radio Browser](https://www.radio-browser.info/) | Annuaire des stations | Données du domaine public |
 | [API de recherche d'Apple](https://performance-partners.apple.com/search-api) et classements | Podcasts : classements, recherche, épisodes | Gratuit et sans clé, conditions d'Apple |
 | [hls.js 1.5.13](https://github.com/video-dev/hls.js) | Flux HLS, chargé seulement si nécessaire | Apache 2.0 |
+| [Federo](https://fontsource.org/fonts/federo) | Police de la page d'accueil, hébergée ici | SIL OFL 1.1 |
 | [Playwright](https://playwright.dev/) | Tests uniquement | Apache 2.0 |
 
 Les noms, logos, pochettes, programmes et podcasts appartiennent à leurs éditeurs. Myradioapp sert à les écouter, pas à les réutiliser. Voir [docs/LEGAL.md](docs/LEGAL.md).

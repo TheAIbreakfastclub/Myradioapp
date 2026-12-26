@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.3.0 — 26 décembre 2026
+
+### Ajouté
+- Page d'accueil « poste à galène », avec accès direct aux radios ou aux podcasts.
+
 ## 1.2.1 — 26 décembre 2026
 
 ### Modifié

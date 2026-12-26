@@ -1,6 +1,6 @@
 // Garde l'interface disponible sans réseau. Les flux radio et l'annuaire ne passent pas ici.
-const CACHE = 'ondes-3';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'ondes-4';
+const FILES = ['./', 'index.html', 'accueil.html', 'fonts/federo.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
