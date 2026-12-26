@@ -44,7 +44,9 @@ main, .top > * { max-width: 1000px; margin-inline: auto; }
 .top { background: var(--red); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 0 20px; }
 .bar { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
 .bar h1 { font-size: 26px; line-height: 1; margin: 0; letter-spacing: -.02em; }
-.bar button { min-height: 44px; padding: 0 14px; border-radius: 22px; background: #0003; color: #fff; }
+.acts { display: flex; gap: 8px; }
+.bar button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: #0003; color: #fff; }
+.bar svg, .find svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .dial { position: relative; margin-top: 14px; background: #fff; color: #26080e; height: 148px; overflow: hidden; }
 .dial::after { /* aiguille */
   content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px;
@@ -69,8 +71,13 @@ main, .top > * { max-width: 1000px; margin-inline: auto; }
 .hint { margin: 10px auto 0; padding: 0 16px; font-size: 14px; }
 
 /* ---------- Recherche ---------- */
+.find { position: relative; scroll-margin-top: 10px; }
+.find svg { position: absolute; left: 14px; top: 16px; pointer-events: none; }
+.find input { width: 100%; border-radius: 12px; background: var(--bg); height: 52px; padding: 0 52px 0 44px; border: 2px solid var(--ink); font-size: 17px; }
+.find input::-webkit-search-cancel-button { display: none; }
+.clear { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; font-size: 26px; line-height: 1; }
 main { padding: 20px 16px 0; }
-.find input, dialog input {
+dialog input {
   width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 12px;
   background: var(--bg); padding: 0 12px; font-size: 16px;
 }
@@ -147,7 +154,10 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
 <header class="top">
   <div class="bar">
     <h1>Ondes</h1>
-    <button id="sleepBtn" type="button">Minuterie</button>
+    <div class="acts">
+      <button id="findBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Chercher</button>
+      <button id="sleepBtn" type="button">Minuterie</button>
+    </div>
   </div>
   <div class="dial" style="max-width:none">
     <div class="band" id="band" role="group" aria-label="Cadran des favoris"></div>
@@ -157,7 +167,9 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
 
 <main>
   <form class="find" id="form" role="search">
-    <input id="q" type="search" placeholder="Nom de la radio" aria-label="Nom de la radio" autocomplete="off" enterkeyhint="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+    <input id="q" type="search" placeholder="Chercher une station" aria-label="Chercher une station" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button class="clear" id="clear" type="button" aria-label="Effacer la recherche" hidden>×</button>
   </form>
   <div class="genres" id="countries" role="group" aria-label="Pays"></div>
   <div class="genres" id="genres" role="group" aria-label="Genre"></div>
@@ -372,49 +384,56 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
     hls: r.hls === 1,
   });
 
+  // Comparaison sans accents ni majuscules.
+  const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
   async function search(append = false) {
     const mine = ++searchId;
-    const name = $('q').value.trim();
+    const name = $('q').value.trim().replace(/\s+/g, ' ');
+    const words = plain(name).split(' ').filter(Boolean);
+    const matches = s => words.every(w => plain(s.name + ' ' + s.info).includes(w));
     if (!append) { offset = 0; results = []; $('list').replaceChildren(); }
+    $('more').hidden = true;
+
     const groups = country ? (main[country] ? [country] : []) : Object.keys(main);
     if (!name && genre === 'main' && groups.length) { // liste intégrée, sans réseau
       $('title').textContent = 'Principales radios';
-      $('more').hidden = true;
       say('');
       results = groups.flatMap(code => main[code]);
       drawList(country ? null : groups);
       return;
     }
-    const tag = genre === 'main' ? '' : genre;
-    if (name && !append) { // les principales d'abord
-      const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      results = groups.flatMap(code => main[code]).filter(s => plain(s.name).includes(plain(name)));
+    const tag = name || genre === 'main' ? '' : genre;
+    if (name && !append) { // les principales d'abord, immédiatement
+      results = groups.flatMap(code => main[code]).filter(matches);
       drawList();
     }
     $('title').textContent = name ? 'Résultats' : tag ? GENRES.find(g => g[1] === tag)[0] : 'Les plus écoutées';
-    $('more').hidden = true;
     say('Recherche…');
 
-    const params = new URLSearchParams({
-      hidebroken: 'true', is_https: 'true', order: 'clickcount', reverse: 'true', limit: PAGE, offset,
-    });
-    if (name) params.set('name', name);
-    if (tag) params.set('tag', tag);
-    if (country) params.set('countrycode', country);
-
+    const ask = extra => {
+      const params = new URLSearchParams({ hidebroken: 'true', is_https: 'true', order: 'clickcount', reverse: 'true', limit: PAGE, offset, ...extra });
+      if (country) params.set('countrycode', country);
+      return api('stations/search?' + params);
+    };
     try {
-      const rows = await api('stations/search?' + params);
+      const first = ask(name ? { name } : tag ? { tag } : {});
+      // « bbc 4 » doit trouver « BBC Radio 4 » : on cherche aussi le mot le plus long, puis on filtre.
+      const longest = name.split(' ').sort((x, y) => y.length - x.length)[0];
+      const second = words.length > 1 && !append ? ask({ name: longest, limit: 200, offset: 0 }).catch(() => []) : [];
+      const rows = await first;
+      const wide = (await second).map(toStation).filter(matches);
       if (mine !== searchId) return;   // une recherche plus récente est partie
       const seen = new Set(results.map(s => s.url));
-      for (const s of rows.map(toStation)) {
+      for (const s of [...rows.map(toStation), ...wide]) {
         if (s.url.startsWith('https:') && !seen.has(s.url)) { seen.add(s.url); results.push(s); }
       }
       offset += PAGE;
       $('more').hidden = rows.length < PAGE;
-      say(results.length ? '' : 'Aucune radio trouvée. Essayez « Monde » ou un autre nom.');
+      say(results.length ? '' : country ? 'Aucune station trouvée dans ce pays. Essayez « Monde ».' : 'Aucune station trouvée. Vérifiez le nom, ou ajoutez son flux.');
       drawList();
     } catch {
-      if (mine === searchId) say('Annuaire injoignable. Vérifiez la connexion, puis relancez. Vos favoris restent disponibles.');
+      if (mine === searchId) say('Annuaire injoignable. Vérifiez la connexion, puis relancez. Les principales radios restent disponibles.');
     }
   }
   const say = text => { $('status').textContent = text; $('status').hidden = !text; };
@@ -636,12 +655,27 @@ dialog label { display: block; margin: 14px 0 4px; font-weight: 600; }
       return b;
     }));
   }
-  chips($('countries'), COUNTRIES.map(([v, t]) => [t, v]), country, v => { country = v; store.set('country', v); });
+  chips($('countries'), COUNTRIES.map(([v, t]) => [t, v]), country, v => { country = v; if (before === null) store.set('country', v); });
   chips($('genres'), GENRES, genre, v => { genre = v; });
 
-  let typing = 0;
-  $('q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(search, 450); });
-  $('form').onsubmit = e => { e.preventDefault(); clearTimeout(typing); $('q').blur(); search(); };
+  const press = (box, i) => [...box.children].forEach((x, n) => x.setAttribute('aria-pressed', n === i));
+  let typing = 0, before = null;
+  // Chercher un nom explore le monde entier. Effacer ramène au pays d'avant.
+  function onQuery(delay) {
+    const active = !!$('q').value.trim();
+    clearTimeout(typing);
+    if (active && before === null) { before = country; country = ''; }
+    if (!active && before !== null) { country = before; before = null; }
+    press($('countries'), COUNTRIES.findIndex(c => c[0] === country));
+    $('genres').hidden = active;
+    $('clear').hidden = !$('q').value;
+    typing = setTimeout(() => search(), delay);
+  }
+  $('q').addEventListener('input', () => onQuery($('q').value.trim() ? 400 : 0));
+  $('q').addEventListener('focus', () => $('form').scrollIntoView({ block: 'start' }));
+  $('findBtn').onclick = () => $('q').focus();
+  $('clear').onclick = () => { $('q').value = ''; onQuery(0); $('q').focus(); };
+  $('form').onsubmit = e => { e.preventDefault(); $('q').blur(); onQuery(0); };
   $('more').onclick = () => search(true);
   $('play').onclick = toggle;
   $('prev').onclick = () => step(-1);
