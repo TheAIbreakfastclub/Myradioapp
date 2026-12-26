@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Myradioapp, le poste à galène</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Suivez l’onde, trouvez le point sensible du cristal, écoutez la radio ou des podcasts.">
+<meta name="description" content="Suivez l’onde jusqu’au poste à galène, puis écoutez la radio ou des podcasts.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f1215">
 <link rel="icon" href="icon-192.png">
@@ -36,21 +36,15 @@ h1 { position: absolute; left: 24px; bottom: 21vh; font-size: clamp(44px, 12vw, 
 .say.b { right: 92px; max-width: 13em; bottom: auto; top: 13vh; font-size: clamp(24px, 5vw, 40px); line-height: 1.2; opacity: calc((var(--p) - .78) * 6); }
 
 /* ---------- Cristal ---------- */
-.set { min-height: 100vh; padding: 9vh 24px calc(28px + env(safe-area-inset-bottom)); display: grid; justify-items: center; align-content: space-between; gap: 14px; background: #0f1215; }
+.set { min-height: 100vh; grid-template-columns: minmax(0, 1fr); padding: 9vh 24px calc(28px + env(safe-area-inset-bottom)); display: grid; justify-items: center; align-content: space-between; gap: 14px; background: #0f1215; }
 .set h2 { font-size: clamp(28px, 6vw, 52px); font-weight: 400; line-height: 1.1; text-align: center; }
-#stage { width: min(88vw, 56vh); aspect-ratio: 1; touch-action: none; cursor: none; overflow: visible; }
-#needle { fill: none; stroke: var(--copper); stroke-width: 2.6; stroke-linejoin: round; }
-.hot { fill: var(--red); opacity: 0; transition: opacity .25s; }
-.hot.on { opacity: .9; }
+#stage { width: min(80vw, 48vh); aspect-ratio: 1; }
 .glint { fill: #fff; animation: glint 3.4s infinite; }
 @keyframes glint { 0%, 82%, 100% { opacity: 0; } 90% { opacity: .9; } }
-#trace { width: min(88vw, 560px); height: 44px; }
-#trace path { fill: none; stroke: var(--lead); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-#found { min-height: 74px; text-align: center; }
-#found a { font-size: clamp(38px, 9vw, 64px); line-height: 1; color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 8px; }
-#found p { margin-top: 10px; color: var(--lead); }
-footer { width: 100%; max-width: 720px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; border-top: 1px solid #39424a; padding-top: 10px; }
-footer a, footer button { min-height: 44px; display: inline-flex; align-items: center; font: inherit; color: var(--pale); background: none; border: 0; padding: 0; cursor: pointer; text-underline-offset: 5px; }
+.choose { width: 100%; max-width: 720px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; border-top: 1px solid #39424a; }
+.choose a { padding: 16px 0; text-decoration: none; }
+.choose b { display: block; font-size: clamp(34px, 9vw, 64px); font-weight: 400; line-height: 1.1; color: var(--red); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.choose span { display: block; margin-top: 10px; color: var(--lead); }
 @media (prefers-reduced-motion: reduce) { .wave, .pulse, .glint { animation: none; } .fall { height: 200vh; } }
 </style>
 </head>
@@ -98,24 +92,17 @@ footer a, footer button { min-height: 44px; display: inline-flex; align-items: c
 </div>
 
 <main class="set">
-  <h2 id="ask">Cherchez le point sensible.</h2>
-  <svg id="stage" viewBox="0 0 400 400" role="img" tabindex="0" aria-label="Cristal de galène. Déplacez l’aiguille avec le doigt ou les flèches du clavier. Les liens Radios et Podcasts sont en bas de page.">
-    <g id="crystal"></g>
-    <path id="needle"/><circle id="tip" r="3.4" fill="#fff"/>
-  </svg>
-  <div id="found" aria-live="polite"></div>
-  <svg id="trace" viewBox="0 0 560 44" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
-  <footer>
-    <a href="./#radios">Radios</a>
-    <a href="./#podcasts">Podcasts</a>
-    <button id="sound" type="button" aria-pressed="false">Entendre le souffle</button>
-  </footer>
+  <h2>Que voulez-vous capter ?</h2>
+  <svg id="stage" viewBox="20 60 360 330" aria-hidden="true"><g id="crystal"></g></svg>
+  <nav class="choose" aria-label="Choisir">
+    <a href="./#radios"><b>Radio</b><span>Le direct, de Toulouse à Sydney.</span></a>
+    <a href="./#podcasts"><b>Podcasts</b><span>Les classements de vingt pays.</span></a>
+  </nav>
 </main>
 
 <script>
 {
   const $ = id => document.getElementById(id);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seed = 7;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;   // même ciel à chaque visite
 
@@ -152,94 +139,9 @@ footer a, footer button { min-height: 44px; display: inline-flex; align-items: c
       <path d="M${P(cx + a, cy - b)} L${P(cx, cy)} V${(cy + s).toFixed(1)} L${P(cx + a, cy + b)}Z" fill="hsl(210 11% ${22 + t}%)"/>
       <path d="M${P(cx - a * .7, cy - b * .3)} v${(s * .9).toFixed(1)} M${P(cx - a * .35, cy + b * .1)} v${(s * .8).toFixed(1)} M${P(cx + a * .55, cy - b * .1)} v${(s * .85).toFixed(1)} M${P(cx - a * .5, cy - b * 1.3)} l${P(a, b)}" stroke="#fff" stroke-opacity=".13" fill="none"/>`;
   };
-  const POINTS = [
-    { x: 122, y: 168, name: 'Radio', href: './#radios', text: 'Le direct, de Toulouse à Sydney.' },
-    { x: 288, y: 262, name: 'Podcasts', href: './#podcasts', text: 'Les classements de vingt pays.' },
-  ];
   $('crystal').innerHTML = [[200, 150, 74, 2], [122, 206, 76, 6], [282, 196, 70, -2], [70, 268, 44, -4], [200, 262, 92, 4], [318, 286, 56, 3], [138, 322, 48, -1], [262, 340, 40, 5]]
-    .map(c => cube(...c)).join('') + POINTS.map((p, i) =>
-    `<circle class="hot" cx="${p.x}" cy="${p.y}" r="11"/><circle class="glint" cx="${p.x}" cy="${p.y}" r="2.6" style="animation-delay:${i * 1.5}s"/>`).join('');
-  const hots = document.querySelectorAll('.hot');
-
-  let tx = 214, ty = 92, force = 0, caught = -1;
-  function aim(nx, ny) {
-    tx = Math.min(385, Math.max(15, nx)); ty = Math.min(385, Math.max(15, ny));
-    // L'aiguille : une pointe, un ressort, un bras.
-    const ax = tx + 22, ay = ty - 34, bx = 420, by = -30, len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
-    let path = `M${tx} ${ty} L${ax} ${ay}`;
-    for (let i = 1; i <= 90; i++) {
-      const t = i / 90 * len * .55, w = Math.sin(i * .8) * 8;
-      path += ` L${(ax + ux * t - uy * w).toFixed(1)} ${(ay + uy * t + ux * w).toFixed(1)}`;
-    }
-    $('needle').setAttribute('d', path + ` L${bx} ${by}`);
-    $('tip').setAttribute('cx', tx); $('tip').setAttribute('cy', ty);
-    const near = POINTS.map(p => Math.hypot(p.x - tx, p.y - ty));
-    force = Math.max(...near.map(v => Math.exp(-((v / 55) ** 2))));
-    const hit = near.findIndex(v => v < 22);
-    hots.forEach((h, i) => h.classList.toggle('on', i === hit));
-    if (hit >= 0 && hit !== caught) {
-      caught = hit;
-      const p = POINTS[hit], a = Object.assign(document.createElement('a'), { href: p.href, textContent: p.name });
-      $('found').replaceChildren(a, Object.assign(document.createElement('p'), { textContent: p.text }));
-      $('ask').textContent = 'Vous captez.';
-      if (navigator.vibrate) navigator.vibrate(18);
-    }
-    tune();
-    if (calm) draw();
-  }
-  const stage = $('stage');
-  const follow = e => {
-    const r = stage.getBoundingClientRect(), k = 400 / r.width, up = e.pointerType === 'touch' ? 46 : 0;  // la pointe reste visible au-dessus du doigt
-    aim((e.clientX - r.left) * k, (e.clientY - r.top) * k - up);
-  };
-  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); follow(e); });
-  stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) follow(e); });
-  stage.addEventListener('keydown', e => {
-    const s = { ArrowLeft: [-9, 0], ArrowRight: [9, 0], ArrowUp: [0, -9], ArrowDown: [0, 9] }[e.key];
-    if (s) { e.preventDefault(); aim(tx + s[0], ty + s[1]); }
-  });
-
-  /* Tracé : du souffle à l'onde claire */
-  const line = document.querySelector('#trace path');
-  function draw(t = 0) {
-    let path = '';
-    for (let i = 0; i <= 140; i++) {
-      const y = 22 + (1 - force) * (Math.random() - .5) * 26 + force * Math.sin(i * .22 - t / 160) * 17;
-      path += (i ? 'L' : 'M') + i * 4 + ' ' + y.toFixed(1);
-    }
-    line.setAttribute('d', path);
-  }
-  let seen = false, last = 0;
-  const loop = t => { if (!seen) return; if (t - last > 40) { last = t; draw(t); } requestAnimationFrame(loop); };
-  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting && !calm; if (seen && !was) requestAnimationFrame(loop); }).observe($('trace'));
-
-  /* Son : fabriqué sur place, coupé au départ */
-  let audio = null, hiss, tone;
-  function tune() {
-    if (!audio) return;
-    hiss.gain.setTargetAtTime(.05 * (1 - force), audio.currentTime, .05);
-    tone.gain.setTargetAtTime(.05 * force ** 3, audio.currentTime, .08);
-  }
-  $('sound').onclick = () => {
-    if (audio) { audio.close(); audio = null; } else {
-      audio = new (window.AudioContext || window.webkitAudioContext)();
-      const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate), data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      const src = Object.assign(audio.createBufferSource(), { buffer: buf, loop: true });
-      const band = Object.assign(audio.createBiquadFilter(), { type: 'bandpass' });
-      band.frequency.value = 1900; band.Q.value = .6;
-      hiss = audio.createGain(); tone = audio.createGain(); hiss.gain.value = tone.gain.value = 0;
-      src.connect(band).connect(hiss).connect(audio.destination); src.start();
-      for (const f of [392, 494, 587]) { const o = audio.createOscillator(); o.frequency.value = f; o.connect(tone); o.start(); }
-      tone.connect(audio.destination);
-      tune();
-    }
-    $('sound').setAttribute('aria-pressed', !!audio);
-    $('sound').textContent = audio ? 'Couper le souffle' : 'Entendre le souffle';
-  };
-  addEventListener('pagehide', () => { if (audio) audio.suspend(); });
-
-  aim(tx, ty); draw();
+    .map(c => cube(...c)).join('') + [[122, 168], [288, 262], [214, 92]].map(([x, y], i) =>
+    `<circle class="glint" cx="${x}" cy="${y}" r="2.6" style="animation-delay:${i * 1.1}s"/>`).join('');
 }
 </script>
 </body>

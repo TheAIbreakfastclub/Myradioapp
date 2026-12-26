@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.3.1 — 26 décembre 2026
+
+### Retiré
+- L'aiguille mobile de la page d'accueil, remplacée par deux grands liens.
+
 ## 1.3.0 — 26 décembre 2026
 
 ### Ajouté

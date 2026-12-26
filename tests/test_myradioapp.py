@@ -257,13 +257,10 @@ def check_apple_without_cors(page, net):
 
 def check_landing(page, net):
     page.goto((ROOT / 'accueil.html').as_uri())
-    page.locator('#stage').scroll_into_view_if_needed()
-    box = page.locator('#stage').bounding_box()
-    for x, y, name in ((122, 168, 'Radio'), (288, 262, 'Podcasts')):
-        page.mouse.move(box['x'] + box['width'] * x / 400, box['y'] + box['height'] * y / 400)
-        expect(page.locator('#found a')).to_have_text(name)
     assert page.evaluate('document.documentElement.scrollWidth') <= 360, 'débordement horizontal'
-    target = page.locator('#found a').get_attribute('href')
+    links = page.locator('.choose a')
+    expect(links.locator('b')).to_have_text(['Radio', 'Podcasts'])
+    target = links.nth(1).get_attribute('href')
     assert target == './#podcasts'
     page.goto(PAGE + target[2:])                # l'appli s'ouvre dans la bonne rubrique
     expect(page.locator('#tabPods')).to_have_attribute('aria-pressed', 'true')
